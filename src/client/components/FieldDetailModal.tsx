@@ -109,6 +109,14 @@ const impactLabel: Record<string, string> = {
 type TabKey = "overview" | "finance" | "activity" | "gallery" | "notes";
 type TimelineFilter = "all" | "activity" | "expense";
 
+// Urutan dokumentasi: foto paling baru di atas (tanggal terbaru -> terlama).
+// Tanggal sama diurutkan stabil lewat id (id lebih besar = lebih baru).
+const byDateDesc = (a: GalleryItem, b: GalleryItem) => {
+  const d = +new Date(b.date) - +new Date(a.date);
+  if (!Number.isNaN(d) && d !== 0) return d;
+  return b.id.localeCompare(a.id);
+};
+
 const monthLabel = (key: string) =>
   new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(
     new Date(`${key}-01T00:00:00`),
@@ -204,7 +212,7 @@ function ModalBody({
   const dev = deviationInfo(season);
   const acts = getActivitiesBySeason(season.id);
   const exps = getExpensesBySeason(season.id);
-  const galleryItems = getGalleryBySeason(season.id);
+  const galleryItems = [...getGalleryBySeason(season.id)].sort(byDateDesc);
   const report = getReportBySeason(season.id);
   const seasonDecisions = getDecisionsBySeason(season.id);
   const seasonPractices = getPracticesBySeason(season.id);

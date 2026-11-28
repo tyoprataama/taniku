@@ -6,6 +6,9 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { GalleryCard } from "../components/cards/GalleryCard";
 import { Modal } from "../components/ui/Modal";
 import { Button } from "../components/ui/Button";
+import { EmptyState } from "../components/ui/EmptyState";
+import { FilterChips } from "../components/ui/FilterChips";
+import { inputClass, labelClass } from "../components/ui/styles";
 import {
   gallery,
   fields,
@@ -26,11 +29,6 @@ import {
   normalizeImageUrl,
 } from "../utils/image";
 
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500";
-const labelClass = "mb-1 block text-xs font-medium text-slate-600";
-
 interface FormValues {
   fieldId: string;
   seasonId: string;
@@ -41,14 +39,22 @@ interface FormValues {
   notes: string;
 }
 
+// Urutan dokumentasi: foto paling baru di atas (tanggal terbaru -> terlama).
+// Tanggal sama diurutkan stabil lewat id (id lebih besar = lebih baru).
+const byDateDesc = (a: GalleryItem, b: GalleryItem) => {
+  const d = +new Date(b.date) - +new Date(a.date);
+  if (!Number.isNaN(d) && d !== 0) return d;
+  return b.id.localeCompare(a.id);
+};
+
 export default function GrowthGallery() {
   useDataVersion();
   const [fieldId, setFieldId] = useState<string>("all");
   const [active, setActive] = useState<GalleryItem | null>(null);
   const [open, setOpen] = useState(false);
-  const items = gallery.filter(
-    (g) => fieldId === "all" || g.fieldId === fieldId,
-  );
+  const items = gallery
+    .filter((g) => fieldId === "all" || g.fieldId === fieldId)
+    .sort(byDateDesc);
 
   return (
     <PageTransition>
@@ -62,60 +68,83 @@ export default function GrowthGallery() {
         }
       />
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Chip
-          active={fieldId === "all"}
-          onClick={() => setFieldId("all")}
-          label="Semua"
+      <div className="mb-6">
+        <FilterChips
+          label="Filter lahan"
+          value={fieldId}
+          onChange={setFieldId}
+          options={[
+            { value: "all", label: "Semua", count: gallery.length },
+            ...fields.map((f) => ({
+              value: f.id,
+              label: f.name,
+              count: gallery.filter((g) => g.fieldId === f.id).length,
+            })),
+          ]}
         />
-        {fields.map((f) => (
-          <Chip
-            key={f.id}
-            active={fieldId === f.id}
-            onClick={() => setFieldId(f.id)}
-            label={f.name}
-          />
-        ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {items.map((item) => (
-          <div key={item.id} className="group relative">
-            <button
-              onClick={() => {
-                if (window.confirm("Hapus foto ini? Tindakan ini tidak bisa dibatalkan.")) {
-                removeGalleryItem(item.id);}}
-              }
-              aria-label="Hapus foto"
-              className="absolute right-2 top-2 z-10 rounded-lg bg-white/90 p-1.5 text-slate-400 opacity-0 shadow-sm transition hover:text-red-600 group-hover:opacity-100"
-            >
-              <FiTrash2 size={14} />
-            </button>
-            <GalleryCard item={item} onClick={() => setActive(item)} />
-          </div>
-        ))}
-      </div>
+      {items.length ? (
+        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+          {items.map((item) => (
+            <div key={item.id} className="group relative">
+              <button
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Hapus foto ini? Tindakan ini tidak bisa dibatalkan.",
+                    )
+                  ) {
+                    removeGalleryItem(item.id);
+                  }
+                }}
+                aria-label="Hapus foto"
+                className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-lg bg-white/90 text-slate-500 opacity-0 shadow-sm backdrop-blur transition hover:text-red-600 focus:opacity-100 group-hover:opacity-100"
+              >
+                <FiTrash2 size={14} />
+              </button>
+              <GalleryCard item={item} onClick={() => setActive(item)} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="Belum ada foto"
+          description="Unggah foto perkembangan tanaman untuk melihat dokumentasi visual per fase."
+          action={
+            <Button onClick={() => setOpen(true)}>
+              <FiPlus size={16} /> Tambah Foto
+            </Button>
+          }
+        />
+      )}
 
       <Modal
         isOpen={active !== null}
         onClose={() => setActive(null)}
         title={active?.title}
+        size="lg"
       >
         {active && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <img
               src={normalizeImageUrl(active.imageUrl)}
               alt={active.title}
-              className="w-full rounded-lg"
+              className="w-full rounded-xl"
             />
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-medium text-ink dark:text-white">
                 {getFieldName(active.fieldId)}
               </span>
-              <span className="text-slate-400">{formatDate(active.date)}</span>
+              <span className="text-ink-muted dark:text-white/55">
+                {formatDate(active.date)} · Fase {active.stage}
+              </span>
             </div>
-            <p className="text-sm text-slate-600">Fase: {active.stage}</p>
-            <p className="text-sm text-slate-600">{active.notes}</p>
+            {active.notes ? (
+              <p className="text-sm leading-relaxed text-ink-muted dark:text-white/65">
+                {active.notes}
+              </p>
+            ) : null}
           </div>
         )}
       </Modal>
@@ -144,49 +173,49 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState("");
 
   const onSubmit = async (v: FormValues) => {
-  const season = getSeasonById(v.seasonId);
-  if (!season) return;
-  setErr("");
+    const season = getSeasonById(v.seasonId);
+    if (!season) return;
+    setErr("");
 
-  let finalUrl = normalizeImageUrl(v.imageUrl);
+    let finalUrl = normalizeImageUrl(v.imageUrl);
 
-  if (file) {
-    if (file.size > 15_000_000) {
-      setErr("File terlalu besar (maks 15MB sebelum kompresi).");
-      return;
-    }
-    try {
-      setBusy(true);
-      // Kompres sampai <= 1MB
-      const compressed = await compressImage(file, { maxBytes: 1_000_000 });
-      if (compressed.size > 1_000_000) {
-        setErr("Gambar masih > 1MB setelah dikompres. Pilih gambar lain.");
+    if (file) {
+      if (file.size > 15_000_000) {
+        setErr("File terlalu besar (maks 15MB sebelum kompresi).");
+        return;
+      }
+      try {
+        setBusy(true);
+        // Kompres sampai <= 1MB
+        const compressed = await compressImage(file, { maxBytes: 1_000_000 });
+        if (compressed.size > 1_000_000) {
+          setErr("Gambar masih > 1MB setelah dikompres. Pilih gambar lain.");
+          setBusy(false);
+          return;
+        }
+        finalUrl = isSupabaseConfigured
+          ? await uploadGalleryImage(compressed) // upload ke Storage
+          : await fileToDataUrl(compressed); // fallback mode lokal
+      } catch (e) {
+        setErr("Gagal mengunggah gambar: " + (e as Error).message);
         setBusy(false);
         return;
       }
-      finalUrl = isSupabaseConfigured
-        ? await uploadGalleryImage(compressed)   // upload ke Storage
-        : await fileToDataUrl(compressed);        // fallback mode lokal
-    } catch (e) {
-      setErr("Gagal mengunggah gambar: " + (e as Error).message);
       setBusy(false);
-      return;
     }
-    setBusy(false);
-  }
 
-  addGalleryItem({
-    seasonId: v.seasonId,
-    fieldId: season.fieldId,
-    date: v.date,
-    title: v.title,
-    stage: v.stage,
-    imageUrl:
-      finalUrl || "https://picsum.photos/seed/" + Date.now() + "/640/480",
-    notes: v.notes,
-  });
-  onDone();
-};
+    addGalleryItem({
+      seasonId: v.seasonId,
+      fieldId: season.fieldId,
+      date: v.date,
+      title: v.title,
+      stage: v.stage,
+      imageUrl:
+        finalUrl || "https://picsum.photos/seed/" + Date.now() + "/640/480",
+      notes: v.notes,
+    });
+    onDone();
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
@@ -259,12 +288,12 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         {file && (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-ink-muted dark:text-white/55">
             {file.name} · {(file.size / 1024).toFixed(0)} KB
           </p>
         )}
       </div>
-      {err && <p className="text-xs text-rose-600">{err}</p>}
+      {err && <p className="text-xs text-red-600 dark:text-[#E97366]">{err}</p>}
       <div>
         <label className={labelClass}>Catatan</label>
         <textarea rows={2} className={inputClass} {...register("notes")} />
@@ -275,28 +304,5 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-        active
-          ? "bg-tulus-600 text-white"
-          : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

@@ -8,6 +8,7 @@ interface ModalProps {
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
+  size?: "md" | "lg";
 }
 
 const overlay = {
@@ -16,10 +17,10 @@ const overlay = {
   exit: { opacity: 0 },
 };
 const panel = {
-  initial: { scale: 0.95, y: 20, opacity: 0 },
+  initial: { scale: 0.97, y: 16, opacity: 0 },
   animate: { scale: 1, y: 0, opacity: 1 },
-  exit: { scale: 0.95, y: 20, opacity: 0 },
-  transition: { type: "spring" as const, duration: 0.3 },
+  exit: { scale: 0.97, y: 16, opacity: 0 },
+  transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] as const },
 };
 
 export function Modal({
@@ -28,46 +29,52 @@ export function Modal({
   title,
   children,
   footer,
+  size = "md",
 }: ModalProps) {
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
           initial={overlay.initial}
           animate={overlay.animate}
           exit={overlay.exit}
         >
           <div
-            className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
             onClick={onClose}
           />
           <motion.div
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className={`relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl dark:bg-[#1c1c1c] sm:rounded-3xl ${
+              size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg"
+            }`}
             initial={panel.initial}
             animate={panel.animate}
             exit={panel.exit}
             transition={panel.transition}
           >
             {title && (
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h3 className="text-lg font-semibold text-slate-800">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-6 py-4 dark:border-white/10">
+                <h3 className="font-display text-lg font-medium text-ink dark:text-white">
                   {title}
                 </h3>
                 <button
                   onClick={onClose}
                   aria-label="Tutup"
-                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  className="grid h-8 w-8 place-items-center rounded-full text-ink-muted ring-1 ring-slate-200 transition hover:bg-slate-50 hover:text-ink dark:text-white/70 dark:ring-white/15 dark:hover:bg-white/10 dark:hover:text-white"
                 >
-                  <FiX size={20} />
+                  <FiX size={16} />
                 </button>
               </div>
             )}
-            <div className="max-h-[60vh] overflow-y-auto px-5 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 scrollbar-thin">
               {children}
             </div>
             {footer && (
-              <div className="border-t border-slate-100 px-5 py-3">
+              <div className="shrink-0 border-t border-slate-100 px-6 py-3.5 dark:border-white/10">
                 {footer}
               </div>
             )}
