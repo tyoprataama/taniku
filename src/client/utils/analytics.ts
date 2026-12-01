@@ -1,5 +1,4 @@
 import {
-  fields,
   expenses,
   revenues,
   seasonsByYear,
