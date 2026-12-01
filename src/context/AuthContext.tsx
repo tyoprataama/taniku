@@ -13,15 +13,19 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 // =====================================================
 // Autentikasi admin
 //
-//   * Mode Supabase (.env terisi): autentikasi nyata via Supabase Auth
-//     (email + kata sandi). Sesi otomatis dipertahankan di browser.
+//   * Mode produksi / Supabase (.env terisi): autentikasi nyata via Supabase
+//     Auth (email + kata sandi). Tidak ada kata sandi statis di bundle produksi.
 //
-//   * Mode demo (.env kosong): fallback sederhana memakai kata sandi statis
-//     agar UI tetap bisa dijelajahi tanpa backend.
+//   * Mode pengembangan lokal (`import.meta.env.DEV` & tanpa Supabase):
+//     hanya aktif bila developer menyetel `VITE_DEMO_PASSWORD` di `.env.local`.
 // =====================================================
 
-const DEMO_PASSWORD = "admin123";
-const DEMO_KEY = "fms-admin-auth";
+const DEMO_KEY = "fms-admin-dev-session";
+const devDemoPassword: string | undefined = import.meta.env.DEV
+  ? import.meta.env.VITE_DEMO_PASSWORD
+  : undefined;
+const isDevDemoEnabled =
+  import.meta.env.DEV && !isSupabaseConfigured && Boolean(devDemoPassword);
 
 interface LoginResult {
   ok: boolean;
@@ -30,44 +34,42 @@ interface LoginResult {
 
 interface AuthContextValue {
   isAuthenticated: boolean;
-  /** Sedang menentukan status sesi (mode Supabase). */
   isLoading: boolean;
-  /** Email admin yang sedang login (mode Supabase). */
   email: string | null;
-  /** True bila autentikasi nyata (Supabase) aktif. */
   configured: boolean;
+  isDevDemo: boolean;
   login: (email: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readDemoInitial(): boolean {
-  if (typeof window === "undefined") return false;
+function readDevDemoSession(): boolean {
+  if (!isDevDemoEnabled || typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(DEMO_KEY) === "true";
+    return window.sessionStorage.getItem(DEMO_KEY) === "true";
   } catch {
     return false;
   }
 }
 
-/** Terjemahkan pesan error Supabase ke bahasa Indonesia yang ramah. */
+/** Terjemahkan pesan error Supabase ke bahasa Indonesia yang ramah & tidak membocorkan detail internal. */
 function translateAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials"))
     return "Email atau kata sandi salah.";
   if (m.includes("email not confirmed"))
     return "Email belum dikonfirmasi. Cek kotak masuk Anda.";
-  if (m.includes("network"))
+  if (m.includes("too many requests") || m.includes("rate limit"))
+    return "Terlalu banyak percobaan masuk. Coba lagi beberapa saat.";
+  if (m.includes("network") || m.includes("fetch"))
     return "Gagal terhubung ke server. Periksa koneksi internet.";
-  return message;
+  return "Gagal masuk. Periksa kembali kredensial Anda.";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [demoAuthed, setDemoAuthed] = useState<boolean>(
-    () => !isSupabaseConfigured && readDemoInitial(),
-  );
+  const [demoAuthed, setDemoAuthed] = useState<boolean>(readDevDemoSession);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
 
   useEffect(() => {
@@ -97,18 +99,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string): Promise<LoginResult> => {
       if (!isSupabaseConfigured || !supabase) {
-        // Mode demo: abaikan email, cek kata sandi statis.
-        const ok = password === DEMO_PASSWORD;
-        if (ok) {
+        if (!isDevDemoEnabled || !devDemoPassword) {
+          return {
+            ok: false,
+            error:
+              "Layanan autentikasi belum dikonfigurasi. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY.",
+          };
+        }
+        if (password === devDemoPassword) {
           setDemoAuthed(true);
           try {
-            window.localStorage.setItem(DEMO_KEY, "true");
+            window.sessionStorage.setItem(DEMO_KEY, "true");
           } catch {
             // abaikan
           }
           return { ok: true };
         }
-        return { ok: false, error: "Kata sandi salah." };
+        return { ok: false, error: "Kata sandi pengembangan salah." };
       }
 
       const { error } = await supabase.auth.signInWithPassword({
@@ -125,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!isSupabaseConfigured || !supabase) {
       setDemoAuthed(false);
       try {
-        window.localStorage.removeItem(DEMO_KEY);
+        window.sessionStorage.removeItem(DEMO_KEY);
       } catch {
         // abaikan
       }
@@ -134,7 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }, []);
 
-  const isAuthenticated = isSupabaseConfigured ? !!session : demoAuthed;
+  const isAuthenticated = isSupabaseConfigured
+    ? Boolean(session)
+    : isDevDemoEnabled && demoAuthed;
   const email = session?.user?.email ?? null;
 
   const value = useMemo(
@@ -143,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       email,
       configured: isSupabaseConfigured,
+      isDevDemo: isDevDemoEnabled,
       login,
       logout,
     }),

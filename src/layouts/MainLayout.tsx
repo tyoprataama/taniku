@@ -9,28 +9,26 @@ import { useDisclosure } from "../hooks/useDisclosure";
 export default function MainLayout() {
   const drawer = useDisclosure();
 
-  // Ubah judul tab browser saat masuk mode admin, lalu kembalikan ke judul
   useEffect(() => {
     const previous = document.title;
-    document.title = "Admin Taniku";
+    document.title = "Admin · Taniku";
     return () => {
       document.title = previous;
     };
   }, []);
 
   return (
-    <div className="dark-surface min-h-screen bg-slate-50 text-ink transition-colors duration-300 dark:bg-[#191919] dark:text-white">
+    <div className="dark-surface flex min-h-screen flex-col bg-[#fafafa] text-ink transition-colors duration-200 dark:bg-[#111315] dark:text-white">
       <Navbar onMenuClick={drawer.open} />
-      {/* padding-top mengompensasi navbar floating yang fixed */}
-      <div className="flex pt-20">
-        <aside className="sticky top-20 hidden h-[calc(100vh-5rem)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">
+      <div className="flex flex-1">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 border-r border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#14171a] lg:block">
           <SidebarContent />
         </aside>
         <Drawer isOpen={drawer.isOpen} onClose={drawer.close}>
           <SidebarContent onNavigate={drawer.close} />
         </Drawer>
-        <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+        <main className="flex min-w-0 flex-1 flex-col">
+          <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 lg:px-8">
             <Outlet />
           </div>
           <Footer />

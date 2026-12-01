@@ -177,7 +177,12 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
     if (!season) return;
     setErr("");
 
-    let finalUrl = normalizeImageUrl(v.imageUrl);
+    const rawInputUrl = v.imageUrl.trim();
+    let finalUrl = normalizeImageUrl(rawInputUrl);
+    if (rawInputUrl && !finalUrl && !file) {
+      setErr("URL gambar tidak valid. Gunakan tautan https:// yang aman.");
+      return;
+    }
 
     if (file) {
       if (file.size > 15_000_000) {
@@ -194,8 +199,8 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
           return;
         }
         finalUrl = isSupabaseConfigured
-          ? await uploadGalleryImage(compressed) // upload ke Storage
-          : await fileToDataUrl(compressed); // fallback mode lokal
+          ? await uploadGalleryImage(compressed)
+          : await fileToDataUrl(compressed);
       } catch (e) {
         setErr("Gagal mengunggah gambar: " + (e as Error).message);
         setBusy(false);
@@ -283,7 +288,7 @@ function GalleryForm({ onDone }: { onDone: () => void }) {
         </label>
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           className={inputClass}
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />

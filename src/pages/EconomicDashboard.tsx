@@ -100,7 +100,7 @@ const barWidth = (v: number, max: number) => ({
 const num = (v: number) => (Number.isFinite(v) ? v : undefined);
 
 export default function EconomicDashboard() {
-  useDataVersion();
+  const version = useDataVersion();
   const years = getAvailableYears();
   const [period, setPeriod] = useState<Period>(() => getLatestYear());
   const [modal, setModal] = useState<
@@ -109,15 +109,12 @@ export default function EconomicDashboard() {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [editingRevenue, setEditingRevenue] = useState<Revenue | null>(null);
   const [targetSeasonId, setTargetSeasonId] = useState<string | null>(null);
-  // Filter kategori untuk daftar biaya (memudahkan menemukan & mengedit
-  // pengeluaran kategori tertentu).
   const [expCat, setExpCat] = useState<ExpenseCategory | "all">("all");
   const [expField, setExpField] = useState<string>("all");
-  // Set id musim yang termasuk periode terpilih (null = seluruh waktu).
   const periodSeasonIds = useMemo(
     () =>
       period === "all" ? null : new Set(seasonsByYear(period).map((s) => s.id)),
-    [period],
+    [period, version],
   );
 
   const periodExpenses = useMemo(
@@ -125,14 +122,14 @@ export default function EconomicDashboard() {
       periodSeasonIds
         ? expenses.filter((e) => periodSeasonIds.has(e.seasonId))
         : expenses,
-    [periodSeasonIds],
+    [periodSeasonIds, version],
   );
   const periodRevenues = useMemo(
     () =>
       periodSeasonIds
         ? revenues.filter((r) => periodSeasonIds.has(r.seasonId))
         : revenues,
-    [periodSeasonIds],
+    [periodSeasonIds, version],
   );
 
   const rev = periodRevenues.reduce((s, r) => s + r.amount, 0);
@@ -158,10 +155,6 @@ export default function EconomicDashboard() {
       return { id: f.id, name: f.name, revenue: r, expense: c, profit: r - c };
     })
     .filter((p) => p.revenue > 0 || p.expense > 0);
-  const maxBar = Math.max(
-    ...perField.flatMap((p) => [p.revenue, p.expense]),
-    1,
-  );
 
   // Economic Dashboard menampilkan SEMUA transaksi pada periode terpilih
   // (berbeda dari Activity Timeline yang difilter per lahan).

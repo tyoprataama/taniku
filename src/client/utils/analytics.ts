@@ -1,18 +1,15 @@
 import {
   fields,
-  reports,
   expenses,
   revenues,
   seasonsByYear,
   fieldsByYear,
   getSeasonByFieldYear,
-  getReportBySeason,
   getSeasonsByField,
   totalRevenueBySeason,
   totalExpensesBySeason,
   totalRevenueByYear,
   totalExpensesByYear,
-  haFromM2,
   getAvailableYears,
   totalRevenue,
   totalExpenses,
@@ -42,30 +39,6 @@ const round = (n: number, d = 0) => {
 // =====================================================
 // Agregat per tahun (dasar perhitungan KPI)
 // =====================================================
-const yieldTonByYear = (year: number): number => {
-  const ids = new Set(seasonsByYear(year).map((s) => s.id));
-  return reports
-    .filter((r) => ids.has(r.seasonId))
-    .reduce((s, r) => s + r.yieldTon, 0);
-};
-
-const reportedM2ByYear = (year: number): number => {
-  const ids = new Set(seasonsByYear(year).map((s) => s.id));
-  const fids = new Set(
-    reports.filter((r) => ids.has(r.seasonId)).map((r) => r.fieldId),
-  );
-  return Array.from(fids).reduce(
-    (s, fid) => s + (fields.find((f) => f.id === fid)?.areaM2 ?? 0),
-    0,
-  );
-};
-
-// Produktivitas dalam kg/m² (1 ton = 1000 kg).
-const yieldPerM2ByYear = (year: number): number => {
-  const m2 = reportedM2ByYear(year);
-  return m2 > 0 ? (yieldTonByYear(year) * 1000) / m2 : 0;
-};
-
 const marginByYear = (year: number): number => {
   const rev = totalRevenueByYear(year);
   const exp = totalExpensesByYear(year);
@@ -304,34 +277,6 @@ export function fieldFinanceTrend(fieldId: string): FieldFinanceRow[] {
       ...row,
       prevRoi,
       roiDelta: prevRoi === null ? null : round(row.roi - prevRoi, 1),
-    };
-  });
-}
-
-// =====================================================
-// Produktivitas per lahan (kg/m²): aktual vs target
-// =====================================================
-export type YieldRow = {
-  field: string;
-  shortName: string;
-  actual: number;
-  target: number;
-  harvested: boolean;
-  status: string;
-};
-
-export function yieldByField(year: number): YieldRow[] {
-  return fieldsByYear(year).map((field) => {
-    const season = getSeasonByFieldYear(field.id, year);
-    const rep = season ? getReportBySeason(season.id) : undefined;
-    const m2 = field.areaM2;
-    return {
-      field: field.name,
-      shortName: field.name.replace("Blok Tebu ", ""),
-      actual: rep && m2 > 0 ? round((rep.yieldTon * 1000) / m2, 2) : 0,
-      target: rep && m2 > 0 ? round((rep.targetTon * 1000) / m2, 2) : 0,
-      harvested: !!rep && rep.yieldTon > 0,
-      status: season?.status ?? "fallow",
     };
   });
 }

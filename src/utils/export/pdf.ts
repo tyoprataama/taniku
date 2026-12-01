@@ -35,8 +35,6 @@ export const BLUE_MID: Paint = [0.318, 0.506, 0.753]; // #5181C0
 export const BLUE_TINT: Paint = [0.839, 0.89, 0.957]; // #D6E3F4
 export const BLUE_SOFT: Paint = [0.933, 0.953, 0.984]; // #EEF3FB
 export const WHITE: Paint = 1;
-export const GREEN: Paint = [0.075, 0.541, 0.353];
-export const RED: Paint = [0.788, 0.204, 0.169];
 
 export type Align = "left" | "right";
 export type PdfColumn = { header: string; width: number; align?: Align };

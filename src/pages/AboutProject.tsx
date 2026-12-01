@@ -12,6 +12,7 @@ const stack = [
   "Framer Motion",
   "React Icons",
   "React Hook Form",
+  "Supabase",
 ];
 const goals = [
   "Manajemen operasional lapangan terstruktur",
@@ -42,9 +43,9 @@ export default function AboutProject() {
             pertambangan.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            Pada tahap ini seluruh data masih berupa mock data lokal. Backend,
-            autentikasi, dan integrasi Supabase akan ditambahkan pada tahap
-            berikutnya tanpa mengubah struktur antarmuka yang sudah ada.
+            Sistem ini terintegrasi dengan Supabase (PostgreSQL, Auth, Storage,
+            dan Row Level Security) serta tetap mendukung mode pengembangan
+            lokal tanpa backend.
           </p>
 
           <h4 className="mt-6 font-semibold text-slate-800">

@@ -108,32 +108,30 @@ export default function Home() {
 
   return (
     <PageTransition>
-      <section className="overflow-hidden rounded-3xl bg-tulus-900 p-8 text-white lg:p-10">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-7 text-ink dark:border-white/10 dark:bg-[#171a1d] dark:text-white lg:p-9">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-2">
-            <span className="h-px w-6 bg-leaf-400" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-tulus-100">
-              Dashboard Admin
-            </span>
-          </div>
-          <h1 className="mt-4 font-display text-3xl font-medium leading-tight lg:text-4xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 text-[11px] uppercase tracking-[0.14em] text-ink-muted dark:border-white/10 dark:bg-white/[0.04] dark:text-white/65">
+            <span className="h-1.5 w-1.5 rounded-full bg-leaf-500" />
+            Dashboard Admin
+          </span>
+          <h1 className="mt-4 font-display text-3xl leading-tight lg:text-4xl">
             Field Management System
           </h1>
-          <p className="mt-3 leading-relaxed text-tulus-100">
+          <p className="mt-2.5 text-sm leading-relaxed text-ink-muted dark:text-white/60 sm:text-base">
             Dokumentasi & manajemen operasi lapangan pertanian — menampilkan
             skill manajemen operasional, analisis data, dan pelaporan yang
             transferable ke industri seperti pertambangan.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               onClick={() => navigate("/admin/fields")}
-              className="inline-flex items-center gap-2 rounded-full bg-[#ffffff] px-6 py-3 text-sm font-medium text-[#102342] transition-colors hover:bg-[#eef3fb]"
+              className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-white transition-colors hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
             >
-              Kelola Lahan <FiArrowRight size={16} />
+              Kelola Lahan <FiArrowRight size={15} />
             </button>
             <button
               onClick={() => navigate("/admin/overview")}
-              className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 px-5 py-2.5 text-sm text-ink transition-colors hover:bg-slate-50 dark:border-white/15 dark:text-white dark:hover:bg-white/[0.05]"
             >
               Lihat Overview
             </button>

@@ -4,12 +4,8 @@ import AppRoutes from "./routes/AppRoutes";
 import { AuthProvider } from "./context/AuthContext";
 import { SeasonProvider } from "./context/SeasonContext";
 import { ThemeProvider } from "./client/theme";
-import { GlassFilter } from "./components/GlassFilter";
 import { initData, reloadData, useDataStatus, getDataError } from "./data";
 
-// Gerbang pemuatan data: pastikan data (dari Supabase) siap sebelum render
-// agar konteks musim & seluruh halaman membaca data yang sudah lengkap.
-// Pada mode demo (tanpa Supabase) status langsung "ready".
 function DataGate({ children }: { children: ReactNode }) {
   const status = useDataStatus();
 
@@ -19,10 +15,12 @@ function DataGate({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-tulus-900 text-white">
+      <div className="flex min-h-screen items-center justify-center bg-white text-ink dark:bg-[#111315] dark:text-white">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white" />
-          <p className="text-sm text-white/80">Memuat data dari server...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-tulus-600 dark:border-white/15 dark:border-t-white" />
+          <p className="text-sm text-ink-muted dark:text-white/60">
+            Memuat data...
+          </p>
         </div>
       </div>
     );
@@ -30,21 +28,20 @@ function DataGate({ children }: { children: ReactNode }) {
 
   if (status === "error") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-tulus-900 px-6 text-white">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/95 p-8 text-center text-ink">
-          <h1 className="font-display text-xl font-semibold text-tulus-900">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-ink dark:bg-[#111315] dark:text-white">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 text-center dark:border-white/10 dark:bg-[#171a1d]">
+          <h1 className="font-display text-xl text-ink dark:text-white">
             Gagal memuat data
           </h1>
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-2 text-sm text-ink-muted dark:text-white/60">
             {getDataError() ?? "Terjadi kesalahan saat menghubungi server."}
           </p>
-          <p className="mt-2 text-xs text-ink-muted">
-            Periksa konfigurasi .env (VITE_SUPABASE_URL &
-            VITE_SUPABASE_ANON_KEY) serta apakah skema SQL sudah dijalankan.
+          <p className="mt-2 text-xs text-ink-muted dark:text-white/45">
+            Periksa konfigurasi .env serta pastikan skema SQL sudah dijalankan.
           </p>
           <button
             onClick={() => void reloadData()}
-            className="mt-5 rounded-xl bg-tulus-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-tulus-600"
+            className="mt-6 rounded-xl bg-ink px-5 py-2.5 text-sm text-white transition hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
           >
             Coba lagi
           </button>
@@ -59,8 +56,6 @@ function DataGate({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <ThemeProvider>
-      {/* Filter SVG untuk efek kaca navbar (light & dark) */}
-      <GlassFilter />
       <AuthProvider>
         <DataGate>
           <SeasonProvider>

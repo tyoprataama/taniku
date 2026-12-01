@@ -36,7 +36,6 @@ const C = {
 // Lebar kolom dalam twips. Total = 9638 (A4 portrait dikurangi margin 2 cm).
 const COL_W = [1150, 1250, 1750, 3688, 1800];
 const FULL_W = 9638;
-const LABEL_W = COL_W[0] + COL_W[1] + COL_W[2] + COL_W[3];
 
 type RunOpts = {
   bold?: boolean;

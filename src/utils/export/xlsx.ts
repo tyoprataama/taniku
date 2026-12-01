@@ -45,9 +45,13 @@ type Cell =
   | { kind: "number"; value: number; style: number }
   | { kind: "blank"; style: number };
 
+/** Cegah Spreadsheet Formula Injection saat sel teks dibuka/diekspor ke CSV. */
+const safeCellText = (value: string): string =>
+  /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+
 const t = (value: string, style = S.text): Cell => ({
   kind: "text",
-  value,
+  value: safeCellText(value),
   style,
 });
 const n = (value: number, style = S.money): Cell => ({

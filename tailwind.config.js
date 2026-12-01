@@ -5,7 +5,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Tema admin (hijau) — dipertahankan
         brand: {
           50: "#f0fdf4",
           100: "#dcfce7",
@@ -18,37 +17,36 @@ export default {
           800: "#166534",
           900: "#14532d",
         },
-        // Tema client (biru Tulus) — putih, biru dalam, sedikit hijau
         tulus: {
-          50: "#eef3fb",
-          100: "#d6e3f4",
-          200: "#aec6e8",
-          300: "#7ea4d6",
-          400: "#5181c0",
-          500: "#3263a6",
-          600: "#214e8a",
-          700: "#1a3d6e",
-          800: "#142f54",
-          900: "#102342",
-          950: "#0a1830",
+          50: "#f4f7fb",
+          100: "#e6eef8",
+          200: "#c8daf0",
+          300: "#9abbe3",
+          400: "#6796d1",
+          500: "#3b72b8",
+          600: "#255799",
+          700: "#1d447a",
+          800: "#173661",
+          900: "#102544",
+          950: "#0a182e",
         },
         ink: {
-          DEFAULT: "#0c111b",
-          soft: "#1b2433",
-          muted: "#5b6675",
+          DEFAULT: "#0f172a",
+          soft: "#334155",
+          muted: "#64748b",
         },
         leaf: {
-          50: "#edfaf3",
-          100: "#d1f2e0",
-          400: "#34b27b",
-          500: "#1aa46a",
-          600: "#138a58",
-          700: "#0f6f47",
+          50: "#ecfdf5",
+          100: "#d1fae5",
+          400: "#34d399",
+          500: "#10b981",
+          600: "#059669",
+          700: "#047857",
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Fraunces", "Georgia", "Cambria", "serif"],
+        sans: ['"Plumb Medium"', "system-ui", "-apple-system", "sans-serif"],
+        display: ['"Plumb Medium"', "system-ui", "-apple-system", "sans-serif"],
       },
       maxWidth: {
         content: "72rem",
@@ -57,16 +55,16 @@ export default {
         "fade-up": {
           "0%": {
             opacity: "0",
-            transform: "translateY(14px)"
+            transform: "translateY(10px)",
           },
           "100%": {
             opacity: "1",
-            transform: "translateY(0)"
+            transform: "translateY(0)",
           },
         },
       },
       animation: {
-        "fade-up": "fade-up 0.6s ease-out both",
+        "fade-up": "fade-up 0.45s ease-out both",
       },
     },
   },

@@ -57,7 +57,7 @@ interface Row {
 }
 
 export default function FieldComparison() {
-  useDataVersion();
+  const version = useDataVersion();
   const years = getAvailableYears();
   const [period, setPeriod] = useState<Period>(() => getLatestYear());
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -116,7 +116,7 @@ export default function FieldComparison() {
         };
       })
       .filter((r): r is Row => r !== null);
-  }, [period]);
+  }, [period, version]);
 
   const totals = rows.reduce(
     (acc, r) => {

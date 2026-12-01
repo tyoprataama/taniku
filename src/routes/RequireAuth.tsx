@@ -2,9 +2,6 @@ import { Navigate, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "../context/AuthContext";
 
-// Membungkus area admin. Jika belum login, alihkan ke halaman login admin.
-// Saat status sesi masih ditentukan (mode Supabase), tampilkan loading agar
-// pengguna yang sudah login tidak salah dialihkan ke halaman login.
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
@@ -12,10 +9,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-tulus-900 text-white">
+      <div className="flex min-h-screen items-center justify-center bg-white text-ink dark:bg-[#111315] dark:text-white">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/30 border-t-white" />
-          <p className="text-sm text-white/80">Memeriksa sesi...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-tulus-600 dark:border-white/15 dark:border-t-white" />
+          <p className="text-sm text-ink-muted dark:text-white/60">
+            Memeriksa sesi...
+          </p>
         </div>
       </div>
     );

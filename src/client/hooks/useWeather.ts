@@ -5,14 +5,12 @@ import { useEffect, useState } from "react";
 //
 // Sumber utama: API publik BMKG (prakiraan cuaca per desa / adm4).
 //   https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<kode>
-// Jika kode tidak tersedia, jaringan gagal, atau respons tidak terbaca
-// (mis. pembatasan CORS saat di GitHub Pages), kartu otomatis memakai
-// ESTIMASI lokal yang deterministik sehingga selalu "hidup".
+// Kode adm4 divalidasi ketat sebelum dipanggil.
 // =====================================================
 
 export type WeatherKind = "cerah" | "berawan" | "hujan";
 
-export interface WeatherInfo {
+interface WeatherInfo {
   kind: WeatherKind;
   tempC: number;
   label: string;
@@ -20,17 +18,18 @@ export interface WeatherInfo {
   source: "bmkg" | "estimasi";
 }
 
+const BMKG_ADM4_RE = /^\d{2}\.\d{2}\.\d{2}\.\d{4}$/;
+
 const LABEL: Record<WeatherKind, string> = {
   cerah: "Cerah",
   berawan: "Berawan",
   hujan: "Hujan",
 };
 
-// Pemetaan kode cuaca BMKG ke 3 kategori sederhana.
 function kindFromBmkgCode(code: number): WeatherKind {
-  if (code >= 60) return "hujan"; // hujan ringan/sedang/lebat, badai
-  if (code >= 1) return "berawan"; // berawan / kabut
-  return "cerah"; // 0 = cerah
+  if (code >= 60) return "hujan";
+  if (code >= 1) return "berawan";
+  return "cerah";
 }
 
 function kindFromDesc(desc: string): WeatherKind {
@@ -41,7 +40,6 @@ function kindFromDesc(desc: string): WeatherKind {
   return "cerah";
 }
 
-// Estimasi deterministik berdasarkan seed + tanggal hari ini.
 function estimate(seed: string): { kind: WeatherKind; tempC: number } {
   const today = new Date();
   const key = `${seed}-${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
@@ -51,7 +49,7 @@ function estimate(seed: string): { kind: WeatherKind; tempC: number } {
   }
   const kinds: WeatherKind[] = ["cerah", "berawan", "hujan"];
   const kind = kinds[h % 3];
-  const tempC = 26 + (h % 7); // 26–32°C, khas dataran Kediri
+  const tempC = 26 + (h % 7);
   return { kind, tempC };
 }
 
@@ -61,39 +59,40 @@ interface UseWeatherOptions {
 }
 
 export function useWeather({ bmkgCode, seed }: UseWeatherOptions): WeatherInfo {
+  const cleanCode = bmkgCode?.trim() ?? "";
+  const validCode = BMKG_ADM4_RE.test(cleanCode) ? cleanCode : "";
+
   const [info, setInfo] = useState<WeatherInfo>(() => {
     const est = estimate(seed);
     return {
       kind: est.kind,
       tempC: est.tempC,
       label: LABEL[est.kind],
-      loading: Boolean(bmkgCode),
+      loading: Boolean(validCode),
       source: "estimasi",
     };
   });
 
   useEffect(() => {
-    let cancelled = false;
-
-    // Selalu siapkan estimasi terlebih dulu.
+    const controller = new AbortController();
     const est = estimate(seed);
+
     setInfo({
       kind: est.kind,
       tempC: est.tempC,
       label: LABEL[est.kind],
-      loading: Boolean(bmkgCode),
+      loading: Boolean(validCode),
       source: "estimasi",
     });
 
-    if (!bmkgCode) return;
+    if (!validCode) return () => controller.abort();
 
-    const url =
-      "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=" + bmkgCode;
+    const url = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(validCode)}`;
 
-    fetch(url)
+    fetch(url, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
       .then((json) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         const current = pickCurrentForecast(json);
         if (!current) {
           setInfo((prev) => ({ ...prev, loading: false }));
@@ -104,7 +103,9 @@ export function useWeather({ bmkgCode, seed }: UseWeatherOptions): WeatherInfo {
             ? kindFromBmkgCode(current.weather)
             : kindFromDesc(String(current.weather_desc ?? ""));
         const tempC =
-          typeof current.t === "number" ? Math.round(current.t) : est.tempC;
+          typeof current.t === "number" && Number.isFinite(current.t)
+            ? Math.round(current.t)
+            : est.tempC;
         setInfo({
           kind,
           tempC,
@@ -114,18 +115,19 @@ export function useWeather({ bmkgCode, seed }: UseWeatherOptions): WeatherInfo {
         });
       })
       .catch(() => {
-        if (!cancelled) setInfo((prev) => ({ ...prev, loading: false }));
+        if (!controller.signal.aborted) {
+          setInfo((prev) => ({ ...prev, loading: false }));
+        }
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [bmkgCode, seed]);
+  }, [validCode, seed]);
 
   return info;
 }
 
-// Respons BMKG: { data: [ { cuaca: [ [ {datetime,t,weather,weather_desc}... ] ] } ] }
 interface BmkgForecast {
   datetime?: string;
   local_datetime?: string;

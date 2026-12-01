@@ -95,7 +95,7 @@ export default function Showcase() {
   return (
     <>
       {/* Header + KPI hero */}
-      <section className="border-b border-slate-200 bg-gradient-to-b from-tulus-50/70 to-white dark:border-white/10 dark:from-[#202020] dark:to-[#191919]">
+      <section className="border-b border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#111315]">
         <Container className="py-16 lg:py-20">
           <Reveal>
             <SectionTitle

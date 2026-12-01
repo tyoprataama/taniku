@@ -22,7 +22,6 @@ import {
 import { formatCompactCurrency, formatNumber } from "../../utils/format";
 import { growthProgress } from "../../utils/harvest";
 import { periodIsRunning } from "../utils/analytics";
-import { StatusChip } from "../components/DetailPrimitives";
 
 const capabilities = [
   {
@@ -73,7 +72,6 @@ export default function ClientHome() {
   const revenue = totalRevenueByYear(year);
   const expense = totalExpensesByYear(year);
   const net = revenue - expense;
-  // Musim belum selesai: laba minus hanya sementara karena pendapatan belum masuk.
   const running = periodIsRunning(year);
 
   const featured = [...paired]
@@ -106,36 +104,32 @@ export default function ClientHome() {
   return (
     <>
       {/* HERO */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-tulus-50/70 via-white to-white dark:border-white/10 dark:from-[#202020] dark:via-[#191919] dark:to-[#191919]">
-        <Container className="grid items-center gap-12 py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
+      <section className="border-b border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#111315]">
+        <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.08fr_0.92fr] lg:py-24">
           <div>
             <Reveal>
-              <div className="flex items-center gap-2">
-                <span className="h-px w-6 bg-leaf-500" />
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-tulus-600 dark:text-[#5E9FE8]">
-                  Portfolio · Manajemen Aset & Operasi
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3.5 py-1 text-xs text-ink-muted dark:border-white/10 dark:bg-white/[0.04] dark:text-white/70">
+                <span className="h-1.5 w-1.5 rounded-full bg-leaf-500" />
+                Portfolio · Manajemen Aset & Operasi
+              </span>
             </Reveal>
             <Reveal delay={0.05}>
-              <h1 className="mt-5 font-display text-4xl font-medium leading-[1.08] text-ink dark:text-white sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 font-display text-4xl leading-[1.1] text-ink dark:text-white sm:text-5xl lg:text-[3.35rem]">
                 Mengelola aset lapangan dengan data yang{" "}
-                <span className="text-tulus-700 dark:text-[#8fbdf0]">
+                <span className="text-tulus-600 dark:text-[#93c5fd]">
                   jelas & terukur
                 </span>
                 .
               </h1>
             </Reveal>
             <Reveal delay={0.1}>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted dark:text-white/65">
-                Taniku, platform Field Management System yang merangkum operasi
-                lapangan dari aktivitas harian hingga hasil & biaya menjadi
-                informasi yang mudah dibaca. Studi kasus ini menggunakan
-                komoditas pertanian, namun kerangka kerjanya (manajemen aset,
-                monitoring, cost control, catatan keputusan) dirancang agar
-                mudah diimplementasikan ke{" "}
-                <span className="font-medium text-ink dark:text-white">
-                  sektor industri
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-muted dark:text-white/60 sm:text-lg">
+                Taniku merangkum operasi lapangan dari aktivitas harian hingga
+                hasil & biaya menjadi informasi yang bersih dan mudah dibaca.
+                Kerangka kerjanya (manajemen aset, monitoring, cost control,
+                catatan keputusan) dirancang transferable ke{" "}
+                <span className="text-ink dark:text-white">
+                  sektor industri & pertambangan
                 </span>
                 .
               </p>
@@ -144,13 +138,13 @@ export default function ClientHome() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   to="/showcase"
-                  className="inline-flex items-center gap-2 rounded-full bg-tulus-700 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-tulus-800 dark:bg-[#2f6bb0] dark:hover:bg-[#3a7ac2]"
+                  className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-white transition-colors hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
                 >
-                  Lihat Showcase Data <FiArrowRight size={16} />
+                  Lihat Showcase Data <FiArrowRight size={15} />
                 </Link>
                 <Link
                   to="/case-study"
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-tulus-300 hover:text-tulus-700 dark:border-white/20 dark:text-white dark:hover:border-white/40 dark:hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 px-6 py-3 text-sm text-ink transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-white/15 dark:text-white dark:hover:bg-white/[0.05]"
                 >
                   Baca Studi Kasus
                 </Link>
@@ -158,37 +152,37 @@ export default function ClientHome() {
             </Reveal>
           </div>
 
-          {/* Snapshot panel */}
-          <Reveal delay={0.2}>
-            <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-[0_30px_70px_-40px_rgba(16,35,66,0.55)] dark:border-white/10 dark:bg-[#202020] dark:shadow-[0_30px_70px_-40px_rgba(0,0,0,0.8)]">
-              <div className="flex items-center justify-between">
+          {/* Clean Snapshot Panel */}
+          <Reveal delay={0.18}>
+            <div className="rounded-2xl border border-slate-200/80 bg-[#fafafa] p-6 sm:p-7 dark:border-white/10 dark:bg-[#171a1d]">
+              <div className="flex items-center justify-between border-b border-slate-200/70 pb-4 dark:border-white/10">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-ink-muted dark:text-white/55">
-                    Status Lahan
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-ink-muted dark:text-white/45">
+                    Ringkasan Musim
                   </p>
-                  <p className="mt-1 font-display text-lg text-ink dark:text-white">
+                  <p className="mt-0.5 font-display text-lg text-ink dark:text-white">
                     Musim Tanam {year}
                   </p>
                 </div>
-                <span className="rounded-full bg-tulus-50 px-3 py-1 text-xs font-medium text-tulus-700 dark:bg-white/10 dark:text-[#8fbdf0]">
+                <span className="rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs text-ink dark:border-white/10 dark:bg-white/[0.06] dark:text-white">
                   {year}
                 </span>
               </div>
 
-              <div className="mt-6 flex items-end justify-between gap-4">
+              <div className="mt-5 flex items-end justify-between gap-4">
                 <div>
                   <p className="flex items-center gap-2 text-xs text-ink-muted dark:text-white/55">
                     {running ? "Margin sementara" : "Margin bersih"}
                     {running ? (
-                      <span className="rounded-full bg-tulus-50 px-2 py-0.5 text-[10px] font-medium text-tulus-700 dark:bg-[#5E9FE8]/15 dark:text-[#8fbdf0]">
-                        Musim berjalan
+                      <span className="rounded-full bg-tulus-50 px-2 py-0.5 text-[10px] text-tulus-700 dark:bg-white/10 dark:text-[#93c5fd]">
+                        Berjalan
                       </span>
                     ) : null}
                   </p>
                   <p
-                    className={`mt-1 font-display text-3xl font-medium leading-none tabular-nums ${
+                    className={`mt-1.5 font-display text-3xl leading-none tabular-nums ${
                       net < 0 && !running
-                        ? "text-red-600 dark:text-[#E97366]"
+                        ? "text-red-600 dark:text-red-400"
                         : "text-ink dark:text-white"
                     }`}
                   >
@@ -200,32 +194,32 @@ export default function ClientHome() {
                 </p>
               </div>
 
-              <ul className="mt-6 space-y-4">
+              <ul className="mt-6 space-y-3.5">
                 {paired.slice(0, 4).map(({ field, season }) => {
                   const pct = growthProgress(season);
                   const overdue = pct > 100;
                   return (
                     <li key={field.id}>
                       <div className="flex items-center justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate font-medium text-ink dark:text-white">
+                        <span className="min-w-0 truncate text-ink dark:text-white">
                           {field.name}
                         </span>
                         <span
-                          className={`shrink-0 text-xs font-semibold tabular-nums ${
+                          className={`shrink-0 text-xs tabular-nums ${
                             overdue
-                              ? "text-red-600 dark:text-[#E97366]"
-                              : "text-tulus-700 dark:text-[#8fbdf0]"
+                              ? "text-red-600 dark:text-red-400"
+                              : "text-ink-muted dark:text-white/70"
                           }`}
                         >
                           {formatNumber(pct)}%
                         </span>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
                         <div
                           className={`h-full rounded-full ${
                             overdue
                               ? "bg-red-500"
-                              : "bg-tulus-600 dark:bg-[#5E9FE8]"
+                              : "bg-tulus-600 dark:bg-[#60a5fa]"
                           }`}
                           style={{ width: `${Math.min(100, pct)}%` }}
                         />
@@ -236,27 +230,28 @@ export default function ClientHome() {
               </ul>
 
               {running ? (
-                <p className="mt-5 rounded-xl bg-tulus-50 px-3.5 py-2.5 text-xs leading-relaxed text-tulus-800 dark:bg-[#5E9FE8]/15 dark:text-[#bcd7f6]">
+                <p className="mt-5 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted dark:border-white/10 dark:bg-white/[0.03] dark:text-white/65">
                   Musim masih berjalan: pendapatan baru masuk setelah panen,
-                  jadi angka minus ini belum berarti rugi.
+                  jadi angka minus ini bersifat sementara.
                 </p>
               ) : null}
-              <div className="mt-6 border-t border-slate-100 pt-5 dark:border-white/10">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-ink-muted dark:text-white/60">
+
+              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-200/70 pt-4 text-xs dark:border-white/10">
+                <div>
+                  <span className="text-ink-muted dark:text-white/50">
                     Aktivitas tercatat
                   </span>
-                  <span className="font-semibold text-ink dark:text-white">
+                  <p className="mt-0.5 text-sm text-ink dark:text-white">
                     {yearActivities.length} kegiatan
-                  </span>
+                  </p>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-sm">
-                  <span className="text-ink-muted dark:text-white/60">
+                <div>
+                  <span className="text-ink-muted dark:text-white/50">
                     Dokumentasi visual
                   </span>
-                  <span className="font-semibold text-ink dark:text-white">
+                  <p className="mt-0.5 text-sm text-ink dark:text-white">
                     {yearGallery.length} foto
-                  </span>
+                  </p>
                 </div>
               </div>
             </div>
@@ -265,7 +260,7 @@ export default function ClientHome() {
       </section>
 
       {/* METRICS STRIP */}
-      <section className="border-b border-slate-200 bg-white dark:border-white/10 dark:bg-[#191919]">
+      <section className="border-b border-slate-200/80 bg-[#fafafa] dark:border-white/10 dark:bg-[#14171a]">
         <Container className="grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map((m, i) => (
             <Reveal key={m.l} delay={i * 0.05}>
@@ -276,28 +271,28 @@ export default function ClientHome() {
       </section>
 
       {/* CAPABILITIES */}
-      <section className="bg-white py-20 dark:bg-[#191919] lg:py-28">
+      <section className="bg-white py-20 dark:bg-[#111315] lg:py-24">
         <Container>
           <Reveal>
             <SectionTitle
-              eyebrow="Apa yang ditampilkan"
+              eyebrow="Arsitektur Informasi"
               title="Tiga lapisan informasi untuk keputusan yang lebih baik"
-              description="Data mentah dari lapangan diolah menjadi tampilan ringkas dan kerangka yang sama dapat dipakai untuk memantau aset, produksi, dan biaya di sektor pertambangan."
+              description="Data mentah dari lapangan diolah menjadi tampilan ringkas. Kerangka yang sama dapat dipakai untuk memantau aset, produksi, dan biaya di sektor pertambangan."
             />
           </Reveal>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
             {capabilities.map((c, i) => (
-              <Reveal key={c.no} delay={i * 0.08}>
-                <div className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-7 transition-colors hover:border-tulus-200 dark:border-white/10 dark:bg-[#202020] dark:hover:border-[#5E9FE8]/40">
+              <Reveal key={c.no} delay={i * 0.07}>
+                <div className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-6 transition-colors hover:border-slate-300 dark:border-white/10 dark:bg-[#171a1d] dark:hover:border-white/20">
                   <div className="flex items-center justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-tulus-50 text-tulus-700 dark:bg-white/10 dark:text-[#8fbdf0]">
-                      <c.icon size={20} />
+                    <span className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200/80 bg-slate-50 text-ink dark:border-white/10 dark:bg-white/[0.05] dark:text-white">
+                      <c.icon size={18} />
                     </span>
-                    <span className="font-display text-2xl text-slate-200 dark:text-white/15">
+                    <span className="font-display text-sm text-ink-muted/60 dark:text-white/30">
                       {c.no}
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-xl font-medium text-ink dark:text-white">
+                  <h3 className="mt-5 font-display text-lg text-ink dark:text-white">
                     {c.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink-muted dark:text-white/60">
@@ -311,27 +306,27 @@ export default function ClientHome() {
       </section>
 
       {/* FEATURED FIELDS */}
-      <section className="border-t border-slate-200 bg-slate-50/60 py-20 dark:border-white/10 dark:bg-[#1c1c1c] lg:py-28">
+      <section className="border-t border-slate-200/80 bg-[#fafafa] py-20 dark:border-white/10 dark:bg-[#14171a] lg:py-24">
         <Container>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <Reveal>
               <SectionTitle
-                eyebrow="Lahan unggulan"
+                eyebrow="Lahan Unggulan"
                 title="Sorotan lahan musim ini"
               />
             </Reveal>
             <Reveal>
               <Link
                 to="/showcase"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-tulus-700 hover:text-tulus-800 dark:text-[#8fbdf0] dark:hover:text-white"
+                className="inline-flex items-center gap-1.5 text-sm text-ink transition-colors hover:text-tulus-600 dark:text-white/80 dark:hover:text-white"
               >
                 Lihat semua lahan <FiArrowRight size={15} />
               </Link>
             </Reveal>
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {featured.map((f, i) => (
-              <Reveal key={f.field.id} delay={i * 0.08}>
+              <Reveal key={f.field.id} delay={i * 0.07}>
                 <FieldShowcaseCard
                   field={f.field}
                   season={f.season}
@@ -343,29 +338,29 @@ export default function ClientHome() {
         </Container>
       </section>
 
-      {/* CTA */}
-      <section className="bg-white py-20 dark:bg-[#191919] lg:py-28">
+      {/* CLEAN CTA */}
+      <section className="border-t border-slate-200/80 bg-white py-20 dark:border-white/10 dark:bg-[#111315] lg:py-24">
         <Container>
           <Reveal>
-            <div className="overflow-hidden rounded-3xl bg-tulus-900 px-8 py-14 text-center dark:bg-[#0f1f38] sm:px-16">
-              <h2 className="mx-auto max-w-2xl font-display text-3xl font-medium leading-tight text-white sm:text-4xl">
+            <div className="rounded-3xl border border-slate-200/80 bg-[#fafafa] px-8 py-14 text-center dark:border-white/10 dark:bg-[#171a1d] sm:px-16">
+              <h2 className="mx-auto max-w-2xl font-display text-3xl leading-tight text-ink dark:text-white sm:text-4xl">
                 Ingin melihat bagaimana data ini dirangkum?
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-tulus-100">
+              <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink-muted dark:text-white/60">
                 Jelajahi showcase data lengkap dengan ringkasan ekonomi,
-                monitoring tanaman, dan dokumentasi atau baca latar belakang
-                teknis dan relevansi pertambangan di studi kasus.
+                monitoring tanaman, dan dokumentasi, atau baca latar belakang
+                teknis di studi kasus.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <Link
                   to="/showcase"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-tulus-900 transition-colors hover:bg-tulus-50"
+                  className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-white transition-colors hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
                 >
-                  Lihat Showcase Data <FiArrowRight size={16} />
+                  Lihat Showcase Data <FiArrowRight size={15} />
                 </Link>
                 <Link
                   to="/case-study"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white px-6 py-3 text-sm text-ink transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-white dark:hover:bg-white/[0.05]"
                 >
                   Baca Studi Kasus
                 </Link>

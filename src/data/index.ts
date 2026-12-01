@@ -12,6 +12,7 @@ import type {
   CropMonitor,
 } from "../types";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { isAllowedImageFile } from "../utils/image";
 
 import { fields as seedFields } from "./fields";
 import { seasons as seedSeasons } from "./seasons";
@@ -22,24 +23,6 @@ import { reports as seedReports } from "./reports";
 import { practices as seedPractices } from "./practices";
 import { decisions as seedDecisions } from "./decisions";
 import { cropMonitors as seedCropMonitors } from "./crops";
-
-// =====================================================
-// SINGLE SOURCE OF TRUTH
-//
-// Komponen membaca data ini secara SINKRON (selektor di bawah). Di balik
-// layar ada dua mode:
-//
-//   * Mode Supabase (bila .env terisi): saat app dibuka, data ditarik
-//     sekali dari Supabase lalu disimpan di memori. Setiap perubahan admin
-//     diterapkan ke memori (UI instan) DAN dikirim ke Supabase
-//     (write-through) sehingga tersinkron lintas perangkat.
-//
-//   * Mode demo (bila .env kosong): data berasal dari seed dan disimpan ke
-//     localStorage — persis perilaku lama. Berguna untuk pengembangan UI
-//     tanpa backend.
-//
-// Reaktivitas dipicu lewat hook `useDataVersion()`.
-// =====================================================
 
 interface DataState {
   fields: Field[];
@@ -56,8 +39,6 @@ interface DataState {
 
 type EntityKey = keyof DataState;
 
-// Nama tabel di Supabase memakai prefix `fms_` agar tidak bentrok dengan tabel
-// lain (portfolio/blog) yang berbagi project Supabase yang sama.
 const TABLE: Record<EntityKey, string> = {
   fields: "fms_fields",
   seasons: "fms_seasons",
@@ -105,15 +86,25 @@ const emptyState = (): DataState => ({
   cropMonitors: [],
 });
 
-// Hanya dipakai pada mode demo (tanpa Supabase).
+function isArrayRecord(val: unknown): val is unknown[] {
+  return Array.isArray(val);
+}
+
 function loadInitial(): DataState {
   if (typeof window === "undefined") return seedState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<DataState>;
-      // Gabungkan dengan seed agar field baru tidak hilang.
-      return { ...seedState(), ...parsed } as DataState;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const base = seedState();
+        for (const key of Object.keys(base) as EntityKey[]) {
+          if (isArrayRecord(parsed[key])) {
+            (base as unknown as Record<string, unknown>)[key] = parsed[key];
+          }
+        }
+        return base;
+      }
     }
   } catch {
     // abaikan, pakai seed
@@ -121,10 +112,8 @@ function loadInitial(): DataState {
   return seedState();
 }
 
-// Mode Supabase mulai kosong (diisi initData). Mode demo pakai seed/localStorage.
 let state: DataState = isSupabaseConfigured ? emptyState() : loadInitial();
 
-// ---- Live bindings (dipakai komponen yang mengimpor array langsung) ----
 export let fields = state.fields;
 export let seasons = state.seasons;
 export let activities = state.activities;
@@ -149,7 +138,6 @@ function syncBindings() {
   cropMonitors = state.cropMonitors;
 }
 
-// ---- Pub/sub untuk reaktivitas ----
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -159,8 +147,6 @@ function notify() {
 }
 
 function persist() {
-  // Pada mode Supabase, server adalah sumber kebenaran — jangan cache ke
-  // localStorage agar tidak ada data basi.
   if (isSupabaseConfigured) return;
   if (typeof window === "undefined") return;
   try {
@@ -184,7 +170,6 @@ function subscribe(cb: () => void) {
   };
 }
 
-/** Hook reaktif: komponen yang memanggilnya akan render ulang saat data berubah. */
 export function useDataVersion(): number {
   return useSyncExternalStore(
     subscribe,
@@ -193,21 +178,15 @@ export function useDataVersion(): number {
   );
 }
 
-// =====================================================
-// Status pemuatan data (mode Supabase)
-// =====================================================
-
-export type DataStatus = "loading" | "ready" | "error";
+type DataStatus = "loading" | "ready" | "error";
 
 let dataStatus: DataStatus = isSupabaseConfigured ? "loading" : "ready";
 let dataError: string | null = null;
 
-/** Pesan error pemuatan terakhir (bila ada). */
 export function getDataError(): string | null {
   return dataError;
 }
 
-/** Hook status pemuatan data dari Supabase. */
 export function useDataStatus(): DataStatus {
   return useSyncExternalStore(
     subscribe,
@@ -215,10 +194,6 @@ export function useDataStatus(): DataStatus {
     () => dataStatus,
   );
 }
-
-// =====================================================
-// Sinkronisasi Supabase
-// =====================================================
 
 async function loadFromSupabase(): Promise<void> {
   if (!supabase) return;
@@ -255,7 +230,6 @@ async function loadFromSupabase(): Promise<void> {
 
 let initStarted = false;
 
-/** Muat data awal. Dipanggil sekali saat app start (lihat App.tsx). */
 export async function initData(): Promise<void> {
   if (!isSupabaseConfigured || !supabase) {
     dataStatus = "ready";
@@ -278,7 +252,6 @@ export async function initData(): Promise<void> {
   }
 }
 
-/** Muat ulang seluruh data dari Supabase (mis. setelah migrasi). */
 export async function reloadData(): Promise<void> {
   if (!isSupabaseConfigured || !supabase) return;
   try {
@@ -292,7 +265,6 @@ export async function reloadData(): Promise<void> {
   notify();
 }
 
-// Write-through ke Supabase. No-op pada mode demo.
 function push(
   table: EntityKey,
   op: "insert" | "update" | "delete",
@@ -314,20 +286,18 @@ function push(
           .eq("id", id ?? "");
         if (error) throw error;
       } else {
-        const { error } = await client.from(tableName).delete().eq("id", id ?? "");
+        const { error } = await client
+          .from(tableName)
+          .delete()
+          .eq("id", id ?? "");
         if (error) throw error;
       }
     } catch (err) {
-      // Tidak mengganggu UI; cukup catat di console.
       console.error(`[Supabase] gagal sinkron ${op} pada ${table}:`, err);
     }
   })();
 }
 
-/**
- * Migrasikan / timpa data seed bawaan ke Supabase (idempotent via upsert).
- * Dipakai sekali untuk mengisi database pertama kali. Wajib sudah login.
- */
 export async function importSeedToSupabase(): Promise<{
   ok: boolean;
   message: string;
@@ -340,7 +310,6 @@ export async function importSeedToSupabase(): Promise<{
   }
   const client = supabase;
   const seed = seedState();
-  // Urutan penting: induk (fields, seasons) sebelum anak agar FK terpenuhi.
   const order: EntityKey[] = [
     "fields",
     "seasons",
@@ -373,7 +342,6 @@ export async function importSeedToSupabase(): Promise<{
   }
 }
 
-/** Kembalikan seluruh data ke kondisi awal (seed). Hanya untuk mode demo. */
 export function resetData() {
   state = seedState();
   syncBindings();
@@ -382,20 +350,17 @@ export function resetData() {
 }
 
 // =====================================================
-// Helper selektor (membaca state hidup)
+// Helper selektor
 // =====================================================
 
-// ---- Lahan ----
 export const getFieldById = (id: string) =>
   state.fields.find((f) => f.id === id);
 
 export const getFieldName = (id: string) =>
   getFieldById(id)?.name ?? "Tidak diketahui";
 
-/** Konversi luas m² menjadi hektar. */
 export const haFromM2 = (m2: number) => m2 / 10000;
 
-// ---- Musim (season) ----
 export const getSeasonById = (id: string) =>
   state.seasons.find((s) => s.id === id);
 
@@ -407,28 +372,23 @@ export const getSeasonsByField = (fieldId: string) =>
 export const getSeasonByFieldYear = (fieldId: string, year: number) =>
   state.seasons.find((s) => s.fieldId === fieldId && s.year === year);
 
-/** Musim terbaru sebuah lahan (tahun tertinggi). */
 export const getLatestSeason = (fieldId: string) =>
   getSeasonsByField(fieldId)[0];
 
-/** Daftar tahun musim yang tersedia, urut menurun (terbaru dulu). */
 export const getAvailableYears = () =>
   Array.from(new Set(state.seasons.map((s) => s.year))).sort((a, b) => b - a);
 
 export const getLatestYear = () =>
   getAvailableYears()[0] ?? new Date().getFullYear();
 
-/** Musim-musim pada satu tahun tertentu. */
 export const seasonsByYear = (year: number) =>
   state.seasons.filter((s) => s.year === year);
 
-/** Lahan yang memiliki musim pada tahun tertentu. */
 export const fieldsByYear = (year: number) =>
   state.fields.filter((f) =>
     state.seasons.some((s) => s.fieldId === f.id && s.year === year),
   );
 
-// ---- Record per-musim ----
 export const getActivitiesBySeason = (seasonId: string) =>
   state.activities
     .filter((a) => a.seasonId === seasonId)
@@ -437,7 +397,7 @@ export const getActivitiesBySeason = (seasonId: string) =>
 export const getExpensesBySeason = (seasonId: string) =>
   state.expenses.filter((e) => e.seasonId === seasonId);
 
-export const getRevenuesBySeason = (seasonId: string) =>
+const getRevenuesBySeason = (seasonId: string) =>
   state.revenues.filter((r) => r.seasonId === seasonId);
 
 export const getGalleryBySeason = (seasonId: string) =>
@@ -465,7 +425,6 @@ export const totalExpensesBySeason = (seasonId: string) =>
 export const totalRevenueBySeason = (seasonId: string) =>
   getRevenuesBySeason(seasonId).reduce((s, r) => s + r.amount, 0);
 
-// ---- Agregat per tahun ----
 export const totalRevenueByYear = (year: number) =>
   state.revenues
     .filter((r) => seasonsByYear(year).some((s) => s.id === r.seasonId))
@@ -476,26 +435,11 @@ export const totalExpensesByYear = (year: number) =>
     .filter((e) => seasonsByYear(year).some((s) => s.id === e.seasonId))
     .reduce((s, e) => s + e.amount, 0);
 
-// ---- Record per-lahan (agregat lintas musim) ----
-export const getActivitiesByField = (fieldId: string) =>
-  state.activities.filter((a) => a.fieldId === fieldId);
-
 export const getExpensesByField = (fieldId: string) =>
   state.expenses.filter((e) => e.fieldId === fieldId);
 
 export const getRevenuesByField = (fieldId: string) =>
   state.revenues.filter((r) => r.fieldId === fieldId);
-
-export const getGalleryByField = (fieldId: string) =>
-  state.gallery.filter((g) => g.fieldId === fieldId);
-
-export const getReportByField = (fieldId: string) =>
-  state.reports.find((r) => r.fieldId === fieldId);
-
-export const getMonitorsByField = (fieldId: string) =>
-  state.cropMonitors
-    .filter((c) => c.fieldId === fieldId)
-    .sort((a, b) => a.week - b.week);
 
 export const totalExpenses = (fieldId?: string) =>
   (fieldId ? getExpensesByField(fieldId) : state.expenses).reduce(
@@ -510,13 +454,19 @@ export const totalRevenue = (fieldId?: string) =>
   );
 
 // =====================================================
-// MUTATORS (dipakai sisi admin) — update memori + write-through Supabase
+// MUTATORS (dipakai sisi admin)
 // =====================================================
 
-const rid = (prefix: string) =>
-  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+function randomToken(len = 8): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().replace(/-/g, "").slice(0, len);
+  }
+  return Date.now().toString(36);
+}
 
-// ---- Lahan ----
+const rid = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36)}-${randomToken(6)}`;
+
 export function addField(input: Omit<Field, "id">): Field {
   const nums = state.fields.map((f) => Number(f.id.replace(/\D/g, "")) || 0);
   const id = `F-${(Math.max(0, ...nums) + 1).toString().padStart(2, "0")}`;
@@ -546,11 +496,9 @@ export function removeField(id: string) {
     decisions: state.decisions.filter((d) => d.fieldId !== id),
     cropMonitors: state.cropMonitors.filter((c) => c.fieldId !== id),
   });
-  // FK ON DELETE CASCADE di Supabase otomatis menghapus seluruh anak.
   push("fields", "delete", undefined, id);
 }
 
-// ---- Musim ----
 export function addSeason(input: Omit<Season, "id">): Season {
   const suffix = input.fieldId.replace(/\D/g, "") || input.fieldId;
   let id = `S-${input.year}-${suffix}`;
@@ -583,7 +531,6 @@ export function removeSeason(id: string) {
   push("seasons", "delete", undefined, id);
 }
 
-// ---- Record operasional ----
 export function addActivity(input: Omit<Activity, "id">) {
   const rec: Activity = { ...input, id: rid("A") };
   commit({ activities: [...state.activities, rec] });
@@ -628,7 +575,13 @@ export function removeRevenue(id: string) {
 
 export async function uploadGalleryImage(file: File): Promise<string> {
   if (!supabase) throw new Error("Supabase belum dikonfigurasi.");
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  if (!isAllowedImageFile(file)) {
+    throw new Error("Format file tidak diizinkan (gunakan JPG, PNG, atau WebP).");
+  }
+  if (file.size > 1_048_576) {
+    throw new Error("Ukuran gambar melebihi batas 1 MB.");
+  }
+  const path = `${Date.now()}-${randomToken(10)}.jpg`;
   const { error } = await supabase.storage
     .from("fms-gallery")
     .upload(path, file, { contentType: "image/jpeg", upsert: false });
@@ -636,20 +589,19 @@ export async function uploadGalleryImage(file: File): Promise<string> {
   const { data } = supabase.storage.from("fms-gallery").getPublicUrl(path);
   return data.publicUrl;
 }
-// Hapus file dari Storage jika imageUrl berasal dari bucket fms-gallery.
-// Link Google Drive / data URL / picsum diabaikan (return aman).
-export async function deleteGalleryImage(imageUrl: string): Promise<void> {
+
+async function deleteGalleryImage(imageUrl: string): Promise<void> {
   if (!supabase || !imageUrl) return;
   const marker = "/storage/v1/object/public/fms-gallery/";
   const idx = imageUrl.indexOf(marker);
-  if (idx === -1) return; // bukan file milik bucket kita
+  if (idx === -1) return;
   const path = decodeURIComponent(imageUrl.slice(idx + marker.length));
-  if (!path) return;
-  const { data, error } = await supabase.storage.from("fms-gallery").remove([path]);
+  // Validasi nama file tunggal tanpa path traversal (".." atau "/")
+  if (!path || !/^[a-zA-Z0-9._-]+$/.test(path) || path.includes("..")) return;
+  const { error } = await supabase.storage.from("fms-gallery").remove([path]);
   if (error) console.error("[Supabase] gagal hapus file storage:", error);
-  else if (!data || data.length === 0)
-  console.warn("[Supabase] file TIDAK terhapus — cek policy DELETE / path:", path);
 }
+
 export function addGalleryItem(input: Omit<GalleryItem, "id">) {
   const rec: GalleryItem = { ...input, id: rid("G") };
   commit({ gallery: [...state.gallery, rec] });
@@ -659,30 +611,9 @@ export function removeGalleryItem(id: string) {
   const item = state.gallery.find((g) => g.id === id);
   commit({ gallery: state.gallery.filter((g) => g.id !== id) });
   push("gallery", "delete", undefined, id);
-  // Hapus juga file fisik di Storage (kalau ada)
   if (item) void deleteGalleryImage(item.imageUrl);
 }
 
-export function addReport(input: Omit<Report, "id">) {
-  const rec: Report = { ...input, id: rid("RP") };
-  commit({ reports: [...state.reports, rec] });
-  push("reports", "insert", rec as unknown as Record<string, unknown>);
-}
-export function updateReport(id: string, patch: Partial<Report>) {
-  commit({
-    reports: state.reports.map((r) => (r.id === id ? { ...r, ...patch } : r)),
-  });
-  push("reports", "update", patch as Record<string, unknown>, id);
-}
-export function removeReport(id: string) {
-  commit({ reports: state.reports.filter((r) => r.id !== id) });
-  push("reports", "delete", undefined, id);
-}
-
-/**
- * Set target & hasil panen untuk sebuah musim. Membuat report baru bila belum
- * ada, atau memperbarui yang sudah ada. Dipakai admin (Economic Dashboard).
- */
 export function upsertSeasonReport(
   seasonId: string,
   fieldId: string,
@@ -738,14 +669,4 @@ export function updateDecision(id: string, patch: Partial<Decision>) {
 export function removeDecision(id: string) {
   commit({ decisions: state.decisions.filter((d) => d.id !== id) });
   push("decisions", "delete", undefined, id);
-}
-
-export function addCropMonitor(input: Omit<CropMonitor, "id">) {
-  const rec: CropMonitor = { ...input, id: rid("C") };
-  commit({ cropMonitors: [...state.cropMonitors, rec] });
-  push("cropMonitors", "insert", rec as unknown as Record<string, unknown>);
-}
-export function removeCropMonitor(id: string) {
-  commit({ cropMonitors: state.cropMonitors.filter((c) => c.id !== id) });
-  push("cropMonitors", "delete", undefined, id);
 }

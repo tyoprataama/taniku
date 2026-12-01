@@ -1,27 +1,43 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { FiLock, FiMail, FiArrowRight, FiAlertCircle } from "react-icons/fi";
+import {
+  FiLock,
+  FiMail,
+  FiArrowRight,
+  FiArrowLeft,
+  FiAlertCircle,
+} from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
+import { BrandLogo } from "../client/components/BrandLogo";
 
 interface LoginForm {
   email: string;
   password: string;
 }
 
-const cardHidden = { opacity: 0, y: 24 };
-const cardShown = { opacity: 1, y: 0 };
-const cardTransition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const };
+function getSafeAdminRedirect(raw: unknown): string {
+  if (typeof raw !== "string") return "/admin";
+  if (
+    raw.startsWith("/admin") &&
+    !raw.startsWith("/admin/login") &&
+    !raw.startsWith("//")
+  ) {
+    return raw;
+  }
+  return "/admin";
+}
 
 export default function AdminLogin() {
-  const { login, configured } = useAuth();
+  const { login, configured, isDevDemo, isAuthenticated, isLoading } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const fromState = location.state as { from?: string } | null;
-  const redirectTo = fromState?.from ?? "/admin";
+  const fromState = location.state as { from?: unknown } | null;
+  const redirectTo = getSafeAdminRedirect(fromState?.from);
 
   const {
     register,
@@ -29,120 +45,138 @@ export default function AdminLogin() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ defaultValues: { email: "", password: "" } });
 
+  if (!isLoading && isAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
+
+  const emailReg = register("email", {
+    required: configured ? "Email wajib diisi" : false,
+  });
+  const passwordReg = register("password", {
+    required: "Kata sandi wajib diisi",
+  });
+
   const onSubmit = handleSubmit(async (values) => {
+    setAuthError(null);
     const res = await login(values.email, values.password);
     if (res.ok) {
-      const target = redirectTo.startsWith("/admin/login")
-        ? "/admin"
-        : redirectTo;
-      navigate(target, { replace: true });
+      navigate(redirectTo, { replace: true });
     } else {
       setAuthError(res.error ?? "Gagal masuk. Silakan coba lagi.");
     }
   });
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-tulus-900 px-5 py-16 text-white">
-      <div className="pointer-events-none absolute inset-0 opacity-30">
-        <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-tulus-600 blur-3xl" />
-        <div className="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-leaf-600 blur-3xl" />
-      </div>
-
+    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50/70 px-5 py-16 text-ink dark:bg-[#111315] dark:text-white">
       <motion.div
-        initial={cardHidden}
-        animate={cardShown}
-        transition={cardTransition}
-        className="relative w-full max-w-md rounded-2xl border border-white/10 bg-white/95 p-8 text-ink shadow-2xl sm:p-10"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-sm"
       >
-        <div className="mb-8 flex flex-col items-center text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-tulus-700 text-white">
-            <FiLock className="text-2xl" />
-          </span>
-          <h1 className="font-display mt-5 text-2xl font-semibold text-tulus-900">
-            Admin Login
-          </h1>
-          <p className="mt-2 text-sm text-ink-muted">
-            Halaman ini khusus untuk pemilik sistem. Masuk untuk mengelola data.
-          </p>
-        </div>
+        <Link
+          to="/"
+          className="mb-6 inline-flex items-center gap-1.5 text-xs text-ink-muted transition hover:text-ink dark:text-white/55 dark:hover:text-white"
+        >
+          <FiArrowLeft size={14} /> Kembali ke beranda
+        </Link>
 
-        <form onSubmit={onSubmit} className="space-y-5" noValidate>
-          <div>
-            <label
-              htmlFor="email"
-              className="mb-2 block text-sm font-medium text-ink-soft"
-            >
-              Email
-            </label>
-            <div className="relative">
-              <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-              <input
-                id="email"
-                type="email"
-                autoFocus
-                autoComplete="email"
-                placeholder="nama@email.com"
-                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-ink outline-none transition focus:border-tulus-600 focus:ring-2 focus:ring-tulus-600/20"
-                {...register("email", {
-                  required: "Email wajib diisi",
-                })}
-                onChange={() => authError && setAuthError(null)}
-              />
-            </div>
-            {errors.email ? (
-              <p className="mt-2 text-xs text-red-600">{errors.email.message}</p>
-            ) : null}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-7 sm:p-8 dark:border-white/10 dark:bg-[#171a1d]">
+          <div className="mb-7">
+            <BrandLogo className="h-9 w-9" />
+            <h1 className="mt-5 font-display text-2xl text-ink dark:text-white">
+              Masuk Admin
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-muted dark:text-white/60">
+              Akses khusus pemilik sistem untuk mengelola data lahan.
+            </p>
           </div>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="mb-2 block text-sm font-medium text-ink-soft"
-            >
-              Kata Sandi
-            </label>
-            <div className="relative">
-              <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Masukkan kata sandi"
-                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-ink outline-none transition focus:border-tulus-600 focus:ring-2 focus:ring-tulus-600/20"
-                {...register("password", { required: "Kata sandi wajib diisi" })}
-                onChange={() => authError && setAuthError(null)}
-              />
+          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-xs text-ink-muted dark:text-white/65"
+              >
+                Email
+              </label>
+              <div className="relative">
+                <FiMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted dark:text-white/45" />
+                <input
+                  id="email"
+                  type="email"
+                  autoFocus
+                  autoComplete="email"
+                  placeholder="nama@email.com"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-ink outline-none transition focus:border-ink dark:border-white/12 dark:bg-[#111315] dark:text-white dark:focus:border-white/40"
+                  {...emailReg}
+                  onChange={(e) => {
+                    if (authError) setAuthError(null);
+                    void emailReg.onChange(e);
+                  }}
+                />
+              </div>
+              {errors.email ? (
+                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+                  {errors.email.message}
+                </p>
+              ) : null}
             </div>
-            {errors.password ? (
-              <p className="mt-2 text-xs text-red-600">
-                {errors.password.message}
+
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs text-ink-muted dark:text-white/65"
+              >
+                Kata Sandi
+              </label>
+              <div className="relative">
+                <FiLock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted dark:text-white/45" />
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-ink outline-none transition focus:border-ink dark:border-white/12 dark:bg-[#111315] dark:text-white dark:focus:border-white/40"
+                  {...passwordReg}
+                  onChange={(e) => {
+                    if (authError) setAuthError(null);
+                    void passwordReg.onChange(e);
+                  }}
+                />
+              </div>
+              {errors.password ? (
+                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
+                  {errors.password.message}
+                </p>
+              ) : null}
+            </div>
+
+            {authError ? (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/80 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-300">
+                <FiAlertCircle className="mt-0.5 shrink-0" />
+                <span>{authError}</span>
+              </div>
+            ) : null}
+
+            <button
+              type="submit"
+              disabled={isSubmitting || (!configured && !isDevDemo)}
+              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-sm text-white transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-ink dark:hover:bg-slate-200"
+            >
+              {isSubmitting ? "Memproses..." : "Masuk Dashboard"}
+              <FiArrowRight className="transition group-hover:translate-x-0.5" />
+            </button>
+
+            {!configured ? (
+              <p className="pt-1 text-center text-xs text-ink-muted dark:text-white/50">
+                {isDevDemo
+                  ? "Mode pengembangan lokal aktif (VITE_DEMO_PASSWORD)."
+                  : "Supabase belum dikonfigurasi pada environment ini."}
               </p>
             ) : null}
-          </div>
-
-          {authError ? (
-            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              <FiAlertCircle className="mt-0.5 shrink-0" />
-              <span>{authError}</span>
-            </div>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="group flex w-full items-center justify-center gap-2 rounded-xl bg-tulus-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-tulus-600 disabled:opacity-60"
-          >
-            {isSubmitting ? "Memproses..." : "Masuk Dashboard"}
-            <FiArrowRight className="transition group-hover:translate-x-0.5" />
-          </button>
-
-          {!configured ? (
-            <p className="text-center text-xs text-ink-muted">
-              Mode demo aktif (Supabase belum dikonfigurasi). Email diabaikan,
-              gunakan kata sandi demo.
-            </p>
-          ) : null}
-        </form>
+          </form>
+        </div>
       </motion.div>
     </main>
   );

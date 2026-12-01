@@ -24,7 +24,6 @@ import { useTheme } from "../theme";
 import { ChartLegend, Segmented } from "./ChartCard";
 import type {
   KpiItem,
-  YieldRow,
   CostRow,
   PnlRow,
   FieldFinanceRow,
@@ -32,7 +31,6 @@ import type {
   HarvestDeviationCategory,
   YearlyRow,
   CashflowRow,
-  
 } from "../utils/analytics";
 
 // =====================================================
@@ -172,10 +170,7 @@ function ChartTip({
       ) : null}
       <ul className="mt-2 space-y-1.5">
         {c.rows.map((r) => (
-          <li
-            key={r.label}
-            className="flex items-center justify-between gap-4"
-          >
+          <li key={r.label} className="flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 text-ink-muted dark:text-white/65">
               {r.color ? (
                 <span
@@ -442,7 +437,11 @@ export function AllTimeTrendChart({ data }: { data: AllTimeRow[] }) {
             barGap={4}
             barCategoryGap="32%"
           >
-            <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke={t.grid}
+              strokeDasharray="3 4"
+            />
             <XAxis
               dataKey="year"
               tick={tickInk}
@@ -487,7 +486,11 @@ export function AllTimeTrendChart({ data }: { data: AllTimeRow[] }) {
           </ComposedChart>
         ) : (
           <LineChart data={data} margin={chartMargin}>
-            <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke={t.grid}
+              strokeDasharray="3 4"
+            />
             <XAxis
               dataKey="year"
               tick={tickInk}
@@ -561,7 +564,11 @@ function fieldFinanceTip(row: FieldFinanceRow, t: ChartTheme): TipContent {
         value: formatCurrency(row.expenses),
         color: t.expense,
       },
-      { label: "Laba bersih", value: formatCurrency(row.profit), color: t.profit },
+      {
+        label: "Laba bersih",
+        value: formatCurrency(row.profit),
+        color: t.profit,
+      },
       {
         label: "Margin",
         value: `${formatNumber(row.margin)}%`,
@@ -616,7 +623,11 @@ export function FieldFinanceChart({ data }: { data: FieldFinanceRow[] }) {
             barGap={4}
             barCategoryGap="30%"
           >
-            <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke={t.grid}
+              strokeDasharray="3 4"
+            />
             <XAxis
               dataKey="year"
               tick={tickInk}
@@ -655,13 +666,22 @@ export function FieldFinanceChart({ data }: { data: FieldFinanceRow[] }) {
               name="Laba bersih"
               stroke={t.profit}
               strokeWidth={2}
-              dot={{ r: 3.5, strokeWidth: 2, stroke: t.profit, fill: t.surface }}
+              dot={{
+                r: 3.5,
+                strokeWidth: 2,
+                stroke: t.profit,
+                fill: t.surface,
+              }}
               activeDot={activeDotCfg}
             />
           </ComposedChart>
         ) : (
           <BarChart data={data} margin={chartMargin} barCategoryGap="38%">
-            <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+            <CartesianGrid
+              vertical={false}
+              stroke={t.grid}
+              strokeDasharray="3 4"
+            />
             <XAxis
               dataKey="year"
               tick={tickInk}
@@ -680,100 +700,13 @@ export function FieldFinanceChart({ data }: { data: FieldFinanceRow[] }) {
               content={<ChartTip build={buildTip} />}
               cursor={{ fill: t.cursorFill }}
             />
-            <Bar
-              dataKey="roi"
-              name="ROI"
-              radius={barRadius}
-              maxBarSize={36}
-            >
+            <Bar dataKey="roi" name="ROI" radius={barRadius} maxBarSize={36}>
               {data.map((row) => (
-                <Cell
-                  key={row.seasonId}
-                  fill={row.roi < 0 ? t.loss : t.roi}
-                />
+                <Cell key={row.seasonId} fill={row.roi < 0 ? t.loss : t.roi} />
               ))}
             </Bar>
           </BarChart>
         )}
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-// =====================================================
-// Produktivitas per lahan (kg/m²): aktual vs target
-// =====================================================
-export function YieldBulletChart({ data }: { data: YieldRow[] }) {
-  const t = useChartTheme();
-  const tick = axisTick(t.muted);
-  const tickInk = axisTick(t.text);
-  const buildTip = (row: YieldRow): TipContent => ({
-    title: row.field,
-    rows: [
-      {
-        label: "Target",
-        value: `${formatNumber(row.target)} kg/m²`,
-        color: t.isDark ? "#3a5170" : "#aec6e8",
-      },
-      {
-        label: "Aktual",
-        value: `${formatNumber(row.actual)} kg/m²`,
-        color: t.revenue,
-      },
-    ],
-  });
-  return (
-    <div>
-      <div className="mb-4">
-        <ChartLegend
-          items={[
-            { label: "Target", color: t.isDark ? "#3a5170" : "#aec6e8" },
-            { label: "Aktual", color: t.revenue },
-          ]}
-        />
-      </div>
-      <ResponsiveContainer width="100%" height={Math.max(200, data.length * 60)}>
-        <BarChart
-          data={data}
-          layout="vertical"
-          margin={{ top: 0, right: 16, bottom: 0, left: 0 }}
-          barGap={3}
-        >
-          <CartesianGrid horizontal={false} stroke={t.grid} strokeDasharray="3 4" />
-          <XAxis
-            type="number"
-            tick={tick}
-            tickFormatter={(v: number) => formatNumber(Number(v))}
-            axisLine={false}
-            tickLine={false}
-          />
-          <YAxis
-            type="category"
-            dataKey="shortName"
-            width={100}
-            tick={tickInk}
-            tickLine={false}
-            axisLine={false}
-          />
-          <Tooltip
-            content={<ChartTip build={buildTip} />}
-            cursor={{ fill: t.cursorFill }}
-          />
-          <Bar
-            dataKey="target"
-            name="Target"
-            fill={t.isDark ? "#3a5170" : "#aec6e8"}
-            radius={[0, 5, 5, 0]}
-            barSize={10}
-          />
-          <Bar
-            dataKey="actual"
-            name="Aktual"
-            fill={t.revenue}
-            radius={[0, 5, 5, 0]}
-            barSize={10}
-          />
-        </BarChart>
       </ResponsiveContainer>
     </div>
   );
@@ -895,7 +828,11 @@ export function PnLChart({
       },
       { label: "Biaya", value: formatCurrency(row.cost), color: t.expense },
       { label: "Laba", value: formatCurrency(row.profit), color: t.profit },
-      { label: "Margin", value: `${formatNumber(row.margin)}%`, color: t.margin },
+      {
+        label: "Margin",
+        value: `${formatNumber(row.margin)}%`,
+        color: t.margin,
+      },
     ],
   });
   const tone = (v: number) =>
@@ -922,7 +859,11 @@ export function PnLChart({
           barGap={4}
           barCategoryGap="32%"
         >
-          <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+          <CartesianGrid
+            vertical={false}
+            stroke={t.grid}
+            strokeDasharray="3 4"
+          />
           <XAxis
             dataKey="field"
             tick={tickInk}
@@ -965,8 +906,12 @@ export function PnLChart({
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs text-ink-muted dark:border-white/10 dark:text-white/50">
               <th className="py-2 pr-2 font-medium">Lahan</th>
-              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Pendapatan</th>
-              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">Biaya</th>
+              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">
+                Pendapatan
+              </th>
+              <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">
+                Biaya
+              </th>
               <th className="px-2 py-2 text-right font-medium">Laba</th>
               <th className="py-2 pl-2 text-right font-medium">Margin</th>
             </tr>
@@ -1101,10 +1046,17 @@ export function MonthlyCashflowChart({ data }: { data: CashflowRow[] }) {
   const buildTip = (row: CashflowRow): TipContent => ({
     title: row.label,
     rows: [
-      { label: "Uang masuk", value: formatCurrency(row.revenue), color: t.revenue },
+      {
+        label: "Uang masuk",
+        value: formatCurrency(row.revenue),
+        color: t.revenue,
+      },
       {
         label: "Uang keluar",
-        value: row.expenses > 0 ? `−${formatCurrency(row.expenses)}` : formatCurrency(0),
+        value:
+          row.expenses > 0
+            ? `−${formatCurrency(row.expenses)}`
+            : formatCurrency(0),
         color: t.expense,
       },
       { label: "Selisih bulan ini", value: formatCurrency(row.net) },
@@ -1138,7 +1090,11 @@ export function MonthlyCashflowChart({ data }: { data: CashflowRow[] }) {
           stackOffset="sign"
           barCategoryGap="30%"
         >
-          <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+          <CartesianGrid
+            vertical={false}
+            stroke={t.grid}
+            strokeDasharray="3 4"
+          />
           <XAxis
             dataKey="label"
             tick={tickInk}
@@ -1236,8 +1192,17 @@ export function CostByYearChart({
       </div>
       <ResponsiveContainer width="100%" height={280}>
         <BarChart data={data} margin={chartMargin} barCategoryGap="38%">
-          <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
-          <XAxis dataKey="year" tick={tickInk} tickLine={false} axisLine={false} />
+          <CartesianGrid
+            vertical={false}
+            stroke={t.grid}
+            strokeDasharray="3 4"
+          />
+          <XAxis
+            dataKey="year"
+            tick={tickInk}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             tick={tick}
             tickFormatter={fmtRpAxis}
@@ -1274,12 +1239,21 @@ export function PaybackChart({ data }: { data: YearlyRow[] }) {
   const tickInk = axisTick(t.text);
   const buildTip = (row: YearlyRow): TipContent => {
     const gap = row.cumRevenue - row.cumExpenses;
-    const pct = row.cumExpenses > 0 ? (row.cumRevenue / row.cumExpenses) * 100 : 0;
+    const pct =
+      row.cumExpenses > 0 ? (row.cumRevenue / row.cumExpenses) * 100 : 0;
     return {
       title: `Sampai akhir ${row.year}`,
       rows: [
-        { label: "Pendapatan kumulatif", value: formatCurrency(row.cumRevenue), color: t.revenue },
-        { label: "Biaya kumulatif", value: formatCurrency(row.cumExpenses), color: t.expense },
+        {
+          label: "Pendapatan kumulatif",
+          value: formatCurrency(row.cumRevenue),
+          color: t.revenue,
+        },
+        {
+          label: "Biaya kumulatif",
+          value: formatCurrency(row.cumExpenses),
+          color: t.expense,
+        },
         { label: "Selisih", value: formatCurrency(gap) },
       ],
       note: `Balik modal ${formatNumber(Math.round(pct * 10) / 10)}%`,
@@ -1298,8 +1272,17 @@ export function PaybackChart({ data }: { data: YearlyRow[] }) {
       </div>
       <ResponsiveContainer width="100%" height={260}>
         <LineChart data={data} margin={chartMargin}>
-          <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
-          <XAxis dataKey="year" tick={tickInk} tickLine={false} axisLine={false} />
+          <CartesianGrid
+            vertical={false}
+            stroke={t.grid}
+            strokeDasharray="3 4"
+          />
+          <XAxis
+            dataKey="year"
+            tick={tickInk}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             tick={tick}
             tickFormatter={fmtRpAxis}
@@ -1338,9 +1321,17 @@ export function PaybackChart({ data }: { data: YearlyRow[] }) {
 // =====================================================
 // Tabel rekap per tahun
 // =====================================================
-function GrowthPill({ value, goodWhenUp }: { value: number | null; goodWhenUp: boolean }) {
-  if (value === null) return <span className="text-ink-muted/50 dark:text-white/30">—</span>;
-  if (value === 0) return <span className="text-ink-muted dark:text-white/50">0%</span>;
+function GrowthPill({
+  value,
+  goodWhenUp,
+}: {
+  value: number | null;
+  goodWhenUp: boolean;
+}) {
+  if (value === null)
+    return <span className="text-ink-muted/50 dark:text-white/30">—</span>;
+  if (value === 0)
+    return <span className="text-ink-muted dark:text-white/50">0%</span>;
   const up = value > 0;
   const good = up === goodWhenUp;
   return (
@@ -1389,7 +1380,9 @@ export function YearlySummaryTable({ rows }: { rows: YearlyRow[] }) {
               key={r.year}
               className="border-b border-slate-100 last:border-b-0 dark:border-white/[0.07]"
             >
-              <td className="py-3 pr-3 font-medium text-ink dark:text-white">{r.year}</td>
+              <td className="py-3 pr-3 font-medium text-ink dark:text-white">
+                {r.year}
+              </td>
               <td className={`${td} text-ink-muted dark:text-white/70`}>
                 {formatCompactCurrency(r.revenue)}
               </td>
@@ -1399,8 +1392,14 @@ export function YearlySummaryTable({ rows }: { rows: YearlyRow[] }) {
               <td className={`${td} font-medium ${signTone(r.profit)}`}>
                 {formatCompactCurrency(r.profit)}
               </td>
-              <td className={`${td} hidden sm:table-cell ${signTone(r.margin)}`}>{formatNumber(r.margin)}%</td>
-              <td className={`${td} hidden sm:table-cell ${signTone(r.roi)}`}>{formatNumber(r.roi)}%</td>
+              <td
+                className={`${td} hidden sm:table-cell ${signTone(r.margin)}`}
+              >
+                {formatNumber(r.margin)}%
+              </td>
+              <td className={`${td} hidden sm:table-cell ${signTone(r.roi)}`}>
+                {formatNumber(r.roi)}%
+              </td>
               <td className={`${td} text-ink dark:text-white/85`}>
                 {formatNumber(r.rc)}×
               </td>
@@ -1429,10 +1428,19 @@ export function FieldComparisonChart({
   const t = useChartTheme();
   const tick = axisTick(t.muted);
   const tickInk = axisTick(t.text);
-  const buildTip = (row: { name: string; revenue: number; cost: number; profit: number }): TipContent => ({
+  const buildTip = (row: {
+    name: string;
+    revenue: number;
+    cost: number;
+    profit: number;
+  }): TipContent => ({
     title: row.name,
     rows: [
-      { label: "Pendapatan", value: formatCurrency(row.revenue), color: t.revenue },
+      {
+        label: "Pendapatan",
+        value: formatCurrency(row.revenue),
+        color: t.revenue,
+      },
       { label: "Biaya", value: formatCurrency(row.cost), color: t.expense },
       { label: "Laba", value: formatCurrency(row.profit), color: t.profit },
     ],
@@ -1449,8 +1457,17 @@ export function FieldComparisonChart({
         />
       </div>
       <ResponsiveContainer width="100%" height={300}>
-        <ComposedChart data={data} margin={chartMargin} barGap={4} barCategoryGap="30%">
-          <CartesianGrid vertical={false} stroke={t.grid} strokeDasharray="3 4" />
+        <ComposedChart
+          data={data}
+          margin={chartMargin}
+          barGap={4}
+          barCategoryGap="30%"
+        >
+          <CartesianGrid
+            vertical={false}
+            stroke={t.grid}
+            strokeDasharray="3 4"
+          />
           <XAxis
             dataKey="name"
             tick={tickInk}
@@ -1471,8 +1488,20 @@ export function FieldComparisonChart({
             content={<ChartTip build={buildTip} />}
             cursor={{ fill: t.cursorFill }}
           />
-          <Bar dataKey="revenue" name="Pendapatan" fill={t.revenue} radius={barRadius} maxBarSize={30} />
-          <Bar dataKey="cost" name="Biaya" fill={t.expense} radius={barRadius} maxBarSize={30} />
+          <Bar
+            dataKey="revenue"
+            name="Pendapatan"
+            fill={t.revenue}
+            radius={barRadius}
+            maxBarSize={30}
+          />
+          <Bar
+            dataKey="cost"
+            name="Biaya"
+            fill={t.expense}
+            radius={barRadius}
+            maxBarSize={30}
+          />
           <Line
             type="monotone"
             dataKey="profit"

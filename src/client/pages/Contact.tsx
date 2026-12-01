@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FiGithub, FiMail, FiMapPin, FiArrowUpRight } from "react-icons/fi";
+import { FiMail, FiMapPin, FiArrowUpRight } from "react-icons/fi";
 import { Container } from "../components/Container";
 import { Reveal } from "../components/Reveal";
 import { profile } from "../constants/clientNav";
@@ -21,35 +21,30 @@ const links = [
 
 export default function Contact() {
   return (
-    <section className="bg-white dark:bg-[#191919]">
-      <Container className="py-20 lg:py-28">
-        <div className="grid gap-14 lg:grid-cols-[1fr_1fr]">
+    <section className="bg-white dark:bg-[#111315]">
+      <Container className="py-16 lg:py-24">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <Reveal>
-              <div className="flex items-center gap-2">
-                <span className="h-px w-6 bg-leaf-500" />
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-tulus-600 dark:text-[#5E9FE8]">
-                  Kontak
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 text-xs text-ink-muted dark:border-white/10 dark:bg-white/[0.04] dark:text-white/70">
+                Kontak
+              </span>
             </Reveal>
             <Reveal delay={0.05}>
-              <h1 className="mt-5 font-display text-4xl font-medium leading-[1.1] text-ink dark:text-white sm:text-5xl">
+              <h1 className="mt-5 font-display text-4xl leading-[1.1] text-ink dark:text-white sm:text-5xl">
                 Mari berkenalan
               </h1>
             </Reveal>
             <Reveal delay={0.1}>
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-ink-muted dark:text-white/65">
-                Saya Tyo Pratama Priyanto Putra, seorang lulusan ekonomi dan
-                mempunyai pengalaman di bidang software dan data. Project ini
-                bagian dari portfolio saya. Target karier saya adalah
-                berkontribusi di industri pertambangan dan mengimplementasikan
-                pengalaman saya disana. Hubungi Saya jika Anda tertarik untuk
-                berdiskusi lebih lanjut.
+              <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted dark:text-white/60 sm:text-lg">
+                Saya Tyo Pratama Priyanto Putra, lulusan ekonomi dengan
+                pengalaman di bidang software dan data. Proyek ini merupakan
+                bagian dari portfolio saya dengan fokus karier berkontribusi di
+                industri pertambangan.
               </p>
             </Reveal>
             <Reveal delay={0.12}>
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-leaf-50 px-4 py-2 text-sm font-medium text-leaf-700 ring-1 ring-leaf-600/20 dark:bg-[#72BC8F]/10 dark:text-[#72BC8F] dark:ring-[#72BC8F]/25">
+              <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-leaf-500/25 bg-leaf-50 px-4 py-1.5 text-xs text-leaf-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-leaf-500" />
                 Terbuka untuk peran di sektor pertambangan
               </div>
@@ -58,27 +53,27 @@ export default function Contact() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="inline-flex items-center gap-2 rounded-full bg-tulus-700 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-tulus-800 dark:bg-[#2f6bb0] dark:hover:bg-[#3a7ac2]"
+                  className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-white transition-colors hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
                 >
-                  Kirim Email <FiArrowUpRight size={16} />
+                  Kirim Email <FiArrowUpRight size={15} />
                 </a>
               </div>
             </Reveal>
           </div>
 
           <Reveal delay={0.1}>
-            <div className="rounded-3xl border border-slate-200 bg-slate-50/60 p-7 dark:border-white/10 dark:bg-[#202020] sm:p-9">
-              <ul className="divide-y divide-slate-200 dark:divide-white/10">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#fafafa] p-7 dark:border-white/10 dark:bg-[#171a1d] sm:p-8">
+              <ul className="divide-y divide-slate-200/80 dark:divide-white/10">
                 {links.map((l) => (
                   <li
                     key={l.label}
-                    className="flex items-center gap-4 py-5 first:pt-0 last:pb-0"
+                    className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
                   >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-tulus-700 ring-1 ring-slate-200 dark:bg-white/10 dark:text-[#8fbdf0] dark:ring-white/10">
-                      <l.icon size={18} />
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200/80 bg-white text-ink dark:border-white/10 dark:bg-white/[0.05] dark:text-white">
+                      <l.icon size={17} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs uppercase tracking-wide text-ink-muted dark:text-white/55">
+                      <p className="text-[11px] uppercase tracking-wider text-ink-muted dark:text-white/50">
                         {l.label}
                       </p>
                       {l.href ? (
@@ -88,14 +83,16 @@ export default function Contact() {
                             l.href.startsWith("http") ? "_blank" : undefined
                           }
                           rel={
-                            l.href.startsWith("http") ? "noreferrer" : undefined
+                            l.href.startsWith("http")
+                              ? "noopener noreferrer"
+                              : undefined
                           }
-                          className="break-all font-medium text-ink transition-colors hover:text-tulus-700 dark:text-white dark:hover:text-[#8fbdf0]"
+                          className="break-all text-sm text-ink transition-colors hover:text-tulus-600 dark:text-white dark:hover:text-[#93c5fd]"
                         >
                           {l.value}
                         </a>
                       ) : (
-                        <p className="font-medium text-ink dark:text-white">
+                        <p className="text-sm text-ink dark:text-white">
                           {l.value}
                         </p>
                       )}
@@ -104,23 +101,23 @@ export default function Contact() {
                 ))}
               </ul>
 
-              <div className="mt-7 rounded-2xl bg-tulus-900 p-6 text-center dark:bg-[#0f1f38]">
-                <p className="font-display text-lg text-white">
+              <div className="mt-7 rounded-2xl border border-slate-200/80 bg-white p-6 text-center dark:border-white/10 dark:bg-[#111315]">
+                <p className="font-display text-lg text-ink dark:text-white">
                   Penasaran dengan hasilnya?
                 </p>
-                <p className="mt-1.5 text-sm text-tulus-100">
+                <p className="mt-1 text-xs text-ink-muted dark:text-white/55">
                   Jelajahi data lengkap atau baca latar belakang teknisnya.
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <Link
                     to="/showcase"
-                    className="rounded-full bg-white px-4 py-2 text-sm font-medium text-tulus-900 transition-colors hover:bg-tulus-50"
+                    className="rounded-full bg-ink px-4 py-2 text-xs text-white transition-colors hover:bg-ink-soft dark:bg-white dark:text-ink dark:hover:bg-slate-200"
                   >
                     Showcase Data
                   </Link>
                   <Link
                     to="/case-study"
-                    className="rounded-full border border-white/30 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                    className="rounded-full border border-slate-200/90 px-4 py-2 text-xs text-ink transition-colors hover:bg-slate-50 dark:border-white/15 dark:text-white dark:hover:bg-white/[0.05]"
                   >
                     Studi Kasus
                   </Link>
